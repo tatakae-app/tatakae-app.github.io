@@ -6,8 +6,8 @@
 import { SKINS, HAIRS, getAvatar, cleanAvatar } from './avatar.js';
 
 export const WHO = {
-  f: { file: 'fille', cloth: '#D8472A', fill: 113, ink: 38, fade: [1, 0.14, 200, 200], blush: 0.34, bust: [70, 8, 235, 235] },
-  m: { file: 'garcon', cloth: '#52688F', fill: 80, ink: 24, fade: [1.04, 0.16, 60, 133], blush: 0.16, bust: [97, 0, 235, 235] },
+  f: { file: 'fille', cloth: '#D8472A', fill: 113, ink: 38, fade: [1, 0.14, 200, 200], blush: 0.34, bust: [79, 5, 270, 270] },
+  m: { file: 'garcon', cloth: '#52688F', fill: 80, ink: 24, fade: [1.04, 0.16, 60, 133], blush: 0.16, bust: [92, -9, 226, 226] },
 };
 const EYES = { noir: '#8A5636', brun: '#A8623E', chatain: '#7A7A45', auburn: '#5F8060', blond: '#5B86AC', gris: '#6A7E98', prune: '#8A5A86' };
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -19,8 +19,8 @@ function ramp(stops, size, at) {
   return o;
 }
 // px : les trois plans (RGBA), l'un sous l'autre. Rend l'image colorée, fond transparent.
-export function tint(px, W, H, { body, skin, hair }) {
-  const who = WHO[body]; const K = hex(SKINS[skin][1]); const R = hex(HAIRS[hair][1]); const V = hex(who.cloth); const I = hex(EYES[hair]);
+export function tint(px, W, H, { body, skin, hair, cloth }) {
+  const who = WHO[body]; const K = hex(SKINS[skin][1]); const R = hex(HAIRS[hair][1]); const V = hex(cloth || who.cloth); const I = hex(EYES[hair]);
   const lum = (R[0] * 0.3 + R[1] * 0.59 + R[2] * 0.11) / 255; const dark = [0.84, 0.69, 0.7]; const fold = [0.74, 0.66, 0.72]; const shade = K.map((v, i) => v * dark[i]);
   const sk = ramp([[0.14, mix(K, INK, 0.93)], [0.5, mix(K, hex('#4A1717'), 0.72)], [0.8, mix(K, shade, 0.95)], [0.9, mix(K, shade, 0.45)], [0.95, K], [1.2, K]], 256, (l) => l / 234);
   const cl = ramp([[0.14, mix(V, INK, 0.9)], [0.55, mix(V, INK, 0.6)], [0.86, mix(V, INK, 0.26)], [0.94, V], [1.2, V]], 256, (l) => l / 239);
