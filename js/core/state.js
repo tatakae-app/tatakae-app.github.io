@@ -48,6 +48,7 @@ export const state = {
   onb: {},          // mise en route : { step, a (réponses pas encore validées), doneAt } (js/core/onboarding.js)
   found: { got: {}, out: {}, links: [], told: {} }, // « À découvrir » : recettes ajoutées ou écartées, liens pour Armin (js/core/found.js)
   feed: null,       // dernier fichier de la veille, propre à l'appareil : il se retélécharge
+  journey: {},      // « Mon chemin » : { top (plus haut total de points), seen (dernier rang vu) } (js/core/journey.js)
   coach: {},        // coach central : { moves: [{ from, to }] }, séances de renforcement déplacées (js/core/coachday.js)
 };
 
@@ -68,7 +69,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}], ['prog', {}], ['body', {}], ['care', {}], ['calis', {}], ['onb', {}], ['found', {}], ['feed', null]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}], ['prog', {}], ['body', {}], ['care', {}], ['calis', {}], ['journey', {}], ['onb', {}], ['found', {}], ['feed', null]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx); registerDishes(state.dishes); state.found = { ...emptyFound(), ...state.found }; register(state.feed, state.found);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -103,6 +104,7 @@ export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPref
 export const saveRun = (patch) => saveKey('run', { ...state.run, ...patch });
 export const saveCoach = (patch) => saveKey('coach', { ...state.coach, ...patch });
 export const saveProg = (patch) => saveKey('prog', { ...state.prog, ...patch });
+export const saveJourney = (patch) => saveKey('journey', { ...state.journey, ...patch });
 export const saveOnb = (v) => saveKey('onb', v);
 export async function setOnboarded() { state.onboarded = true; await kvSet('onboarded', true); }
 export const saveBody = (v) => saveKey('body', v);

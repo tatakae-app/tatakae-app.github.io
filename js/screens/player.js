@@ -17,7 +17,7 @@ import { beep, keepAwake, releaseAwake } from '../core/device.js';
 import { openReplace } from './replace.js';
 import { uid } from '../core/db.js';
 import { sessionWins } from '../core/wins.js';
-import { winList } from './home.js';
+import { winList } from './journey.js';
 import { wkLevel } from '../core/coaching.js';
 import { variant } from '../core/training.js';
 import { app } from '../app.js';

@@ -1,18 +1,20 @@
 // Accueil : le paysage du moment, une phrase qui résume la journée, puis de quoi commencer.
 import { guideCard, guideActions } from './guide.js';
-import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan, allMeasurements, allPhotos } from '../core/state.js';
+import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan } from '../core/state.js';
 import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekday, monthKey, monthName, parse } from '../core/dates.js';
 import { icon, habitIcon } from '../core/icons.js';
 import { esc, bar, rings, MOODS, scale, toast, plural, fmtNum } from '../core/ui.js';
 import { topbar, sec, dash, cell } from '../core/layout.js';
-import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysAway, lastWorkoutGap, hasCheckin } from '../core/stats.js';
+import { plannedWorkout, workoutsOn, weekSummary, daysAway, lastWorkoutGap, hasCheckin } from '../core/stats.js';
 import { smallWins } from '../core/wins.js';
+import { journeyNow } from '../core/journey.js';
+import { winList, rankLine } from './journey.js';
 import { stepsCard } from './health.js';
 import { comebackMessage, restDayMessage, forToday, phrase } from '../core/motivation.js';
 import { buildSession, estimateMinutes, FORMATS, WK } from '../data/workouts.js';
 import { R, SLOTS, MEAL_OF } from '../data/recipes.js';
 import { eatenMeal } from '../core/intake.js';
-import { landscape, moment, rise } from '../art/scenes.js';
+import { landscape, moment } from '../art/scenes.js';
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { isAvoided, minutesOf, shortTimes } from '../core/training.js';
@@ -166,10 +168,9 @@ export function monthGrid(workouts, mk = monthKey(today())) {
 }
 
 const fact = (v, goal, label) => `<div><b>${v}${goal == null ? '' : v >= goal ? `<small class="ok" title="Objectif atteint">${icon('check')}</small>` : `<small>/${goal}</small>`}</b><span>${label}${goal != null && v >= goal ? '<span class="sr-only">, objectif atteint</span>' : ''}</span></div>`;
-export const winList = (l) => `<div class="wins">${l.map((w) => `<div class="win"><span class="thumb ${{ record: 'coral', back: 'coral', count: 'sun', week: 'sun' }[w.kind] || 'sage'}">${icon(w.icon)}</span><p><b>${esc(w.text)}</b><br><span class="subtle">${esc(w.sub)}</span></p></div>`).join('')}</div>`;
 
 let winsOpen = false;
-function progress(sum, level, days, workouts) {
+function progress(sum, way, days, workouts) {
   const g = sum.goals; const mk = monthKey(today()); const inMonth = workouts.filter((w) => monthKey(w.date) === mk);
   const min = inMonth.reduce((s, w) => s + (w.minutes || 0), 0); const ticks = days.filter((d) => monthKey(d.id) === mk).reduce((s, d) => s + Object.values(d.habits || {}).filter(Boolean).length, 0);
   const wins = smallWins({ days, workouts, profile: state.profile, goals: state.weeklyGoals, habits: state.habits });
@@ -178,9 +179,8 @@ function progress(sum, level, days, workouts) {
     ? `${fact(inMonth.length, null, inMonth.length > 1 ? 'séances et activités' : 'séance ou activité')}<div><b>${min >= 120 ? fmtNum(min / 60, 1) : min}<small> ${min >= 120 ? 'h' : 'min'}</small></b><span>en mouvement</span></div>${fact(ticks, null, ticks > 1 ? 'habitudes cochées' : 'habitude cochée')}`
     : `${fact(sum.sessions, g.sessions, sum.sessions > 1 ? 'séances' : 'séance')}${fact(sum.checkins, g.checkins, 'check-ins')}${fact(sum.waterDays, g.waterDays, 'jours bien hydratés')}`}</div>
     <a class="txt-btn" href="#/progres/${span === 'mois' ? 'bilan">Voir le bilan du mois' : 'semaine">Voir le bilan de la semaine'} ${icon('right')}</a>
-    <details class="fold day-wins" ${winsOpen ? 'open' : ''}><summary data-a="winsOpen"><span>${wins.length ? `${plural(wins.length, 'petite victoire', 'petites victoires')} et ton étape` : 'Ton étape'}</span>${icon('right', 'chev')}</summary>${wins.length ? winList(wins) : ''}
-    <a class="row stagebar" href="#/progres"><span style="width:52px">${rise(level.index)}</span>
-      <span class="grow"><span class="row between small" style="margin-bottom:var(--sp-2)"><b>${esc(level.name)}</b><span class="subtle num">${level.next ? `${level.toNext} points avant ${esc(level.next.name)}` : 'Dernière étape'}</span></span>${bar(level.progress)}</span></a>${milestone()}</details>`,
+    ${wins.length || way || milestone() ? `<details class="fold day-wins" ${winsOpen ? 'open' : ''}><summary data-a="winsOpen"><span>${wins.length ? `${plural(wins.length, 'petite victoire', 'petites victoires')}${way ? ' et ton rang' : ''}` : way ? 'Ton rang' : 'À venir'}</span>${icon('right', 'chev')}</summary>${wins.length ? winList(wins) : ''}
+    ${way ? rankLine(way) : ''}${milestone()}</details>` : ''}`,
   { link: `<div class="segmented" role="group" aria-label="Période">${[['semaine', 'Semaine'], ['mois', 'Mois']].map(([k, l]) => `<button data-a="span" data-v="${k}" aria-pressed="${span === k}">${l}</button>`).join('')}</div>`, cls: 'prog-sec' });
 }
 
@@ -207,8 +207,8 @@ export default {
   title: 'Accueil',
   async render() {
     const t = today();
-    const [day, days, workouts, plan, measurements, photos] = await Promise.all([
-      getDay(t), allDays(), allWorkouts(), getWeekPlan(t), allMeasurements(), allPhotos(),
+    const [day, days, workouts, plan] = await Promise.all([
+      getDay(t), allDays(), allWorkouts(), getWeekPlan(t),
     ]);
     const p = state.profile;
     const planned = plannedWorkout(t, p);
@@ -217,7 +217,7 @@ export default {
     ctx.dec = await syncRun(workouts, days); ctx.run = plannedRun(t, workouts);
     const away = daysAway(days, workouts);
     const sum = weekSummary(t, { days, workouts, profile: p, goals: state.weeklyGoals });
-    const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: p }));
+    const way = state.settings.wayHome === false ? null : await journeyNow({ days, workouts });
     const real = plan.days[t] || {}; const dp = { ...awake(plan).days[t], ...Object.fromEntries(Object.entries(real).filter(([s]) => day.meals?.[s]?.status)) }; const slot = nextSlot(dp, day);
     const low = (day.checkin?.mood && day.checkin.mood <= 2) || (day.checkin?.energy && day.checkin.energy <= 2);
     const pose = done.length ? '@bravo' : low ? '@the' : paused('seances') ? '@the' : away != null && away >= 4 ? '@allez' : !planned && !ctx.run && moment() === 'nuit' ? '@zen' : '@salut'; // accueille, encourage ou se repose
@@ -235,7 +235,7 @@ export default {
     cell(12, 12, coachLine(ctx.dec)),
     cell(12, 12, notice(day, days, workouts)),
     cell(7, 12, meals(dp, day, slot)),
-    cell(5, 12, [progress(sum, level, days, workouts), stepsCard(days)]),
+    cell(5, 12, [progress(sum, way, days, workouts), stepsCard(days)]),
     cell(12, 12, sec('', phrase(...forToday({ away, done: done[0], planned: !!planned || !!ctx.run, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })),
   )}</div>`;
   },

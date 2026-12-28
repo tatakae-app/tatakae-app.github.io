@@ -10,7 +10,8 @@ import { SPORTS, distSports, distText, totalMeters } from '../core/distance.js';
 import { musclesOf, monthReport, shiftMonth } from '../core/report.js';
 import { MUSCLES } from '../data/library.js';
 import { muscleMap } from '../art/muscles.js';
-import { monthGrid, winList } from './home.js';
+import { monthGrid } from './home.js';
+import { winList } from './journey.js';
 import { app } from '../app.js';
 
 let week = 'now'; let month = null; // mois affiché : lu dans l'adresse (?mois=2026-11), sinon le mois en cours

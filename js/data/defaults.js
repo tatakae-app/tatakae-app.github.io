@@ -55,6 +55,7 @@ export const DEFAULT_SETTINGS = {
   theme: 'auto',          // auto | clair | sombre
   trackWeight: true,      // onglet Poids dans Progrès (désactivable)
   avatar: null,           // apparence choisie dans « Mon avatar » (null : celle de départ, voir js/art/avatar.js)
+  wayHome: true,          // rang et bonsaï visibles sur l'accueil (« Mon chemin »)
   trackDays: [],          // jours de suivi (numéro JS) : l'accueil propose alors un point
   reminders: {},          // rappels voulus { sport, point, repas : 'HH:MM' } ; aucun par défaut (js/core/reminders.js)
   glassMl: 250,

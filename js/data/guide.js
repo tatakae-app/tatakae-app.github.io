@@ -18,7 +18,7 @@ export const VISIT = [
     ['heart', 'J’ai envie de…', 'Écris ton envie, tu reçois la vraie recette.']]],
   ['progres', 'Progrès, à ton rythme', 'Bien plus que la balance.', '@bravo', 'progres', [
     ['progress', 'Tes courbes', 'Séances, énergie, sommeil, mesures.'],
-    ['trophy', 'Tes records et badges', 'Ils restent acquis, même après une pause.'],
+    ['leaf', 'Mon chemin', 'Ton rang et ton bonsaï grandissent avec toi, sans jamais reculer.'],
     ['camera', 'Tes photos', 'Elles restent sur cet appareil.']]],
   ['bien-etre', 'Bien-être, pour t’écouter', 'Note ce que tu veux, laisse le reste.', '@zen', 'bien-etre', [
     ['heart', 'Comment tu te sens', 'Humeur, énergie, sommeil, courbatures.'],
@@ -75,7 +75,8 @@ export const GUIDE = [
     { q: 'Faut-il des compléments ?', steps: ['Regarde d’abord ce que tes repas apportent déjà.', 'Chaque fiche dit ce qui est utile ou non, avec ses sources.'], to: 'nutrition/complements', go: 'Ouvrir les compléments' },
   ] },
   { id: 'progres', title: 'Suivre mes progrès', icon: 'progress', tone: 'sun', items: [
-    { q: 'Lire mes progrès', steps: ['L’aperçu réunit séances, records et badges.', 'Le bilan du mois compare les mêmes jours du mois d’avant.', 'Les tendances montrent tes courbes.'], to: 'progres', go: 'Ouvrir Progrès', more: ['progres/vue', 'progres/bilan', 'progres/tendances'] },
+    { q: 'Lire mes progrès', steps: ['L’aperçu réunit séances, objectifs et records.', 'Le bilan du mois compare les mêmes jours du mois d’avant.', 'Les tendances montrent tes courbes.'], to: 'progres', go: 'Ouvrir Progrès', more: ['progres/vue', 'progres/bilan', 'progres/tendances'] },
+    { q: 'Faire grandir mon bonsaï', steps: ['Dans Progrès, ouvre « Mon chemin ».', 'Bouger, te nourrir, récupérer et prendre soin de toi le font grandir.', 'Tes petites victoires y laissent un souvenir.'], to: 'progres/chemin', go: 'Ouvrir Mon chemin', tip: 'Un jour de repos compte aussi, et une pause ne retire rien. Pour le masquer de l’accueil, ouvre « Comment ça marche ».' },
     { q: 'Faire le point sur ma semaine', steps: ['Le dimanche et le lundi, le bilan t’attend sur l’accueil.', 'Il montre ce que tu as fait, puis une seule idée.', 'Tu acceptes l’idée, ou tu gardes ton rythme.'], to: 'progres/semaine', go: 'Ouvrir le bilan' },
     { q: 'Noter mon poids', steps: ['Ajoute un relevé quand tu veux.', 'Regarde la tendance plutôt que le chiffre du jour.'], to: 'progres/poids', go: 'Ouvrir Poids', when: 'weight' },
     { q: 'Prendre mes mesures ou une photo', steps: ['Une fois par mois suffit.', 'Mesure toujours au même endroit.', 'Pour les photos : même lumière et même tenue.'], to: 'progres/mesures', go: 'Ouvrir Mesures', tip: 'Les photos restent sur cet appareil.', more: ['progres/photos'] },

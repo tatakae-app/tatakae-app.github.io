@@ -1,4 +1,4 @@
-// Scènes de TATAKAE : horizon qui suit l'heure, soleil des étapes, sceaux.
+// Scènes de TATAKAE : horizon qui suit l'heure, sceaux.
 // Chaque surface s'éclaircit vers sa crête, comme un émail ; les couleurs viennent des variables CSS (clair / sombre).
 
 import { REFLECT } from '../core/brand.js';
@@ -40,19 +40,7 @@ export const duskSea = () => `<div class="dk-sea" aria-hidden="true"><svg class=
   <path class="w3" d="M0 140V112C240 92 420 118 660 108S1010 88 1200 106V140Z"/></svg>
   <svg class="dk-r" viewBox="0 66 100 34"><path d="${REFLECT[0]}"/><path d="${REFLECT[1]}"/></svg></div>`;
 
-// ---------- Les 7 étapes : un soleil qui se lève. Il ne redescend jamais. ----------
 let gid = 0;
-export function rise(level = 0, cls = '') {
-  const g = `rs${++gid}`;
-  const y = [132, 118, 104, 92, 80, 70, 60][level]; const r = 30 + level * 3;
-  const w = [62, 46, 30];
-  return `<svg class="rise ${cls}" viewBox="0 0 160 200" aria-hidden="true">
-    <defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop class="rs-a" offset="0"/><stop class="rs-b" offset="1"/></linearGradient></defs><clipPath id="${g}c"><path d="M0 0H160V118C130 128 108 122 80 116S30 110 0 120Z"/></clipPath>
-    <g clip-path="url(#${g}c)"><circle class="r-halo" cx="80" cy="${y}" r="${r + 18}"/>${level > 5 ? `<circle class="r-ring" cx="80" cy="${y}" r="${r + 9}"/>` : ''}<circle class="r-sun" fill="url(#${g})" cx="80" cy="${y}" r="${r}"/></g>
-    <path class="r-line" d="M6 119C32 110 52 110 80 116S130 128 154 119"/>
-    ${w.map((k, i) => `<path class="r-ref ${level >= i * 2 + 1 ? '' : 'off'}" transform="translate(${80 - k} ${136 + i * 17}) scale(${(k * 2 / 62).toFixed(3)} 1) translate(-20 -75)" d="${REFLECT[0]}"/>`).join('')}</svg>`;
-}
-
 // ---------- Sceau (hanko) : une empreinte à l'encre, légèrement irrégulière ----------
 export function medal(inner, i = 0) {
   return `<span class="medal m${i % 4}"><svg viewBox="0 0 64 64" aria-hidden="true" style="transform:rotate(${(i * 67) % 360}deg)"><path d="M32 3C41 2.500 50 7 55.500 14.500S62 31 60.500 39 51 55.500 43 59 25 62 17 57.500 4.500 45 3.500 36 6 18 13 11 23.500 3.500 32 3Z"/><circle class="in" cx="32" cy="32" r="24"/></svg>${inner}</span>`;

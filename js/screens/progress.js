@@ -1,4 +1,4 @@
-// Progression : régularité, objectifs, badges, performances, mensurations,
+// Progression : régularité, objectifs, « Mon chemin », performances, mensurations,
 // photos privées avec comparaison mensuelle, habitudes. Poids : voir weight.js.
 import { empty } from '../art/blank.js';
 import {
@@ -9,11 +9,10 @@ import { today, addDays, weekDays, weekStart, dayShort, shortDate, monthKey, mon
 import { icon, habitIcon, HABIT_ICONS } from '../core/icons.js';
 import { banner, page, sec, dash, cell, kpis } from '../core/layout.js';
 import { forWeek, phrase } from '../core/motivation.js';
-import { rise, medal } from '../art/scenes.js';
 import { exo } from '../art/figure.js';
 import { esc, toast, openSheet, confirmSheet, bar, plural, fmtNum, confetti } from '../core/ui.js';
 import { lineChart, curves } from '../core/charts.js';
-import { weekSummary, computePoints, levelFor, badges, activeWeeks, series } from '../core/stats.js';
+import { weekSummary, activeWeeks, series } from '../core/stats.js';
 import { EX } from '../data/exercises.js';
 import { isCardio } from '../core/training.js';
 import { uid } from '../core/db.js';
@@ -25,6 +24,8 @@ import { distanceSec, distanceActions } from './distance.js';
 import { anyPaused } from '../core/pause.js';
 import { coachNow, coachProgress } from '../core/coachday.js';
 import { weekView, weekActions } from './week.js';
+import { journeyNow, souvenirs, rankName, RANKS } from '../core/journey.js';
+import { journeyView, journeyActions, tree } from './journey.js';
 import { app } from '../app.js';
 
 // Poids, mesures, performances et cycle lus ensemble : la même lecture que « Mon coach »
@@ -97,13 +98,12 @@ function overview() {
   const { days, workouts, measurements, photos } = ctx;
   const p = state.profile; const sum = weekSummary(today(), { days, workouts, profile: p, goals: state.weeklyGoals }); const g = sum.goals; // ramenés aux jours sans pause
   const minutes = workouts.reduce((s, w) => s + (w.minutes || 0), 0);
-  const bs = badges({ days, workouts, measurements, photos, profile: p, goals: state.weeklyGoals });
   const from = addDays(today(), -30);
   const sleep = series(days, 'sleepHours', from); const energy = series(days, 'energy', from);
   const aw = activeWeeks(workouts);
-  const won = bs.filter((b) => b.won).length;
+  const won = souvenirs({ days, workouts, measurements, photos }).filter((s) => s.date).length;
   return `${kpis([[workouts.length, '', workouts.length > 1 ? 'séances et activités' : 'séance ou activité'], [aw, '', aw > 1 ? 'semaines actives' : 'semaine active'],
-    [minutes >= 120 ? fmtNum(minutes / 60, 1) : minutes, minutes >= 120 ? 'h' : 'min', 'en mouvement'], [won, `sur ${bs.length}`, won > 1 ? 'badges obtenus' : 'badge obtenu']])}
+    [minutes >= 120 ? fmtNum(minutes / 60, 1) : minutes, minutes >= 120 ? 'h' : 'min', 'en mouvement'], [won, '', won > 1 ? 'petites victoires' : 'petite victoire']])}
     ${dash(
     cell(6, 6, sec('Objectifs de la semaine', [['sessions', 'Séances ou activités', sum.sessions, 'var(--coral)'], ['checkins', 'Check-ins', sum.checkins, 'var(--sage)'], ['waterDays', 'Jours bien hydratés', sum.waterDays, 'var(--water)']].map(([k, l, v, c]) => `
         <div class="goal" style="--c:${c}"><div class="row between"><span>${l}</span><span class="num">${g[k] == null ? `${v}, en pause` : `${v} sur ${g[k]}`}</span></div>${g[k] == null ? '' : bar(v / g[k])}</div>`).join(''), { link: '<a class="link" href="#/reglages">Ajuster</a>' })),
@@ -112,7 +112,6 @@ function overview() {
     cell(7, 6, sec('Records', performances(workouts))),
     cell(12, 12, distanceSec(workouts)),
     cell(12, 12, sec('Sommeil et énergie, 30 jours', curves([['Sommeil', sleep, { color: 'var(--dusk)', unit: ' h', yMin: 3, yMax: 11, label: 'Heures de sommeil' }], ['Énergie', energy, { color: 'var(--apricot)', unit: '/5', yMin: 1, yMax: 5, decimals: 0, label: 'Énergie déclarée' }]]), { link: '<a class="link" href="#/bien-etre">Saisir</a>' })),
-    cell(12, 12, sec('Badges', `<div class="badges">${bs.map((b, i) => `<div class="badge ${b.won ? '' : 'off'}">${medal(icon(b.icon), i)}${esc(b.label)}${b.won ? '' : '<span class="sr-only"> (à venir)</span>'}</div>`).join('')}</div>`, { link: `<span class="subtle num">${won} sur ${bs.length}</span>` })),
   )}`;
 }
 
@@ -231,19 +230,21 @@ export default {
     ctx = { days, workouts, measurements, photos };
     const track = state.settings.trackWeight;
     if (tab === 'poids' && !track) tab = 'vue';
-    const tabs = [['vue', 'Aperçu'], ['semaine', 'Bilan de la semaine'], ['bilan', 'Bilan du mois'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
+    const tabs = [['vue', 'Aperçu'], ['chemin', 'Mon chemin'], ['semaine', 'Bilan de la semaine'], ['bilan', 'Bilan du mois'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
     const body = tab === 'semaine' ? weekView(ctx, query) : tab === 'bilan' ? monthView(ctx, query) : tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) + await coachRead() : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
-    const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: state.profile }));
-    // L'étape se lit sur l'aperçu ; les autres vues portent leur nom et vont droit au contenu
-    return page(tab !== 'vue' ? banner({ tone: 'butter', over: 'Progrès', title: tabs.find(([k]) => k === tab)?.[1] || 'Progrès' }) : banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),
-      sub: `Étape ${level.index + 1} sur 7 : ${level.name.toLowerCase()}.`,
-      extra: `<div style="max-width:240px;margin-top:var(--sp-4);--c:var(--coral)">${bar(level.progress)}<p class="small" style="margin:var(--sp-2) 0 0">${level.next ? `${level.toNext} points avant ${level.next.name.toLowerCase()}. Ils restent acquis, même après une pause.` : 'La dernière étape est atteinte.'}</p></div>` }), `
-      <div class="tabs" role="tablist" style="margin-top:var(--sp-2)">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>
+    const nav = `<div class="tabs" role="tablist" style="margin-top:var(--sp-2)">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>`;
+    if (tab === 'chemin') return journeyView(ctx, nav);
+    const j = tab === 'vue' ? await journeyNow(ctx) : null;
+    // Le rang se lit sur l'aperçu ; les autres vues portent leur nom et vont droit au contenu
+    return page(tab !== 'vue' ? banner({ tone: 'butter', over: 'Progrès', title: tabs.find(([k]) => k === tab)?.[1] || 'Progrès' }) : banner({ tone: 'butter', title: 'Progrès', art: tree(j),
+      sub: `${rankName(j.i)}. ${RANKS[j.i][3]}.`,
+      extra: `<div style="max-width:240px;margin-top:var(--sp-4);--c:var(--coral)">${bar(j.progress)}<a class="txt-btn" href="#/progres/chemin">Voir mon chemin ${icon('right')}</a></div>` }), `
+      ${nav}
       ${body}`);
   },
   unmount() { revokeUrls(); },
   actions: {
-    ...weightActions, ...weekActions, ...reportActions, distPick: distanceActions.distPick, nReview: energyActions.nReview,
+    ...weightActions, ...weekActions, ...journeyActions, ...reportActions, distPick: distanceActions.distPick, nReview: energyActions.nReview,
     tab(el) { tab = el.dataset.v; history.replaceState(null, '', `#/progres/${tab}`); app.refresh(); }, // l'adresse suit, sinon l'onglet ouvert par un lien revenait toujours
     mkey(el) { measureKey = el.dataset.v; app.refresh(); },
     addMeasure() { measureSheet(); },

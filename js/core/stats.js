@@ -1,5 +1,5 @@
-// Calculs : planning sportif, bilans hebdo, points cumulés (jamais remis à zéro),
-// étapes de progression, badges, tendances bien-être.
+// Calculs : planning sportif, bilans hebdo, activité, tendances bien-être.
+// Points, rangs et souvenirs : js/core/journey.js.
 import { on as runOn, runLimits } from './run.js';
 import { sleepOf } from '../integrations/health.js';
 import { WORKOUTS } from '../data/workouts.js';
@@ -78,45 +78,6 @@ export function weekSummary(refKey, { days, workouts, profile, goals: full }) {
   };
 }
 
-// ---------- Points & étapes (cumulatifs, acquis même après une pause) ----------
-export const LEVELS = [
-  { min: 0, name: 'Première lueur' },
-  { min: 60, name: 'Aube' },
-  { min: 160, name: 'Lever du jour' },
-  { min: 320, name: 'Matin clair' },
-  { min: 550, name: 'Plein jour' },
-  { min: 850, name: 'Soleil haut' },
-  { min: 1250, name: 'Grand soleil' },
-];
-
-// Mesures au mètre ruban : les pesées ne donnent ni points ni badge, on se pèse à son rythme.
-const isTape = (m) => ['waist', 'belly', 'hips', 'arm', 'thigh', 'chest'].some((k) => m[k] != null);
-
-export function computePoints({ days, workouts, measurements = [], photos = [], profile }) {
-  let pts = 0;
-  for (const w of workouts) pts += w.kind === 'activity' ? 8 : w.format === 'mini' ? 6 : w.format === 'short' ? 9 : 12;
-  for (const d of days) {
-    if (hasCheckin(d)) pts += 2;
-    if (waterGoalReached(d, profile)) pts += 2;
-    pts += Object.values(d.habits || {}).filter(Boolean).length;
-    pts += Object.values(d.meals || {}).filter((m) => m && m.status).length > 0 ? 1 : 0;
-  }
-  pts += measurements.filter(isTape).length * 3 + photos.length * 3;
-  return pts;
-}
-
-export function levelFor(points) {
-  let i = 0;
-  LEVELS.forEach((l, idx) => { if (points >= l.min) i = idx; });
-  const cur = LEVELS[i];
-  const next = LEVELS[i + 1];
-  return {
-    ...cur, index: i, next,
-    progress: next ? (points - cur.min) / (next.min - cur.min) : 1,
-    toNext: next ? next.min - points : 0,
-  };
-}
-
 // ---------- Activité / reprise ----------
 export function lastActiveDate(days, workouts) {
   let last = null;
@@ -144,36 +105,6 @@ export function lastWorkoutGap(workouts) {
 // Nombre de semaines avec au moins une séance (cumulatif, jamais remis à zéro)
 export function activeWeeks(workouts) {
   return new Set(workouts.map((w) => weekStart(w.date))).size;
-}
-
-// ---------- Badges ----------
-export function badges({ days, workouts, measurements, photos, profile, goals }) {
-  const n = workouts.length;
-  const checkins = days.filter(hasCheckin).length;
-  const waterDays = days.filter((d) => waterGoalReached(d, profile)).length;
-  const weeksDone = (() => {
-    const ws = new Set(workouts.map((w) => weekStart(w.date)));
-    return [...ws].filter((w) => weekSummary(w, { days, workouts, profile, goals }).done.sessions).length;
-  })();
-  const comeback = (() => {
-    const dates = [...new Set(workouts.map((w) => w.date))].sort();
-    for (let i = 1; i < dates.length; i++) if (diffDays(dates[i - 1], dates[i]) >= 7) return true;
-    return false;
-  })();
-  return [
-    { id: 'first', icon: 'progress', emoji: '🌱', label: 'Première séance', won: n >= 1 },
-    { id: 'five', icon: 'flame', emoji: '🔥', label: '5 séances', won: n >= 5 },
-    { id: 'ten', icon: 'dumbbell', emoji: '💪', label: '10 séances', won: n >= 10 },
-    { id: 'twentyfive', icon: 'star', emoji: '🏅', label: '25 séances', won: n >= 25 },
-    { id: 'fifty', icon: 'trophy', emoji: '🏆', label: '50 séances', won: n >= 50 },
-    { id: 'week', icon: 'calendar', emoji: '📅', label: 'Semaine accomplie', won: weeksDone >= 1 },
-    { id: 'weeks4', icon: 'moon', emoji: '🗓️', label: '4 semaines accomplies', won: weeksDone >= 4 },
-    { id: 'comeback', icon: 'refresh', emoji: '🌈', label: 'Retour en douceur', won: comeback },
-    { id: 'checkin7', icon: 'love', emoji: '💜', label: '7 check-ins', won: checkins >= 7 },
-    { id: 'water10', icon: 'drop', emoji: '💧', label: '10 jours bien hydratés', won: waterDays >= 10 },
-    { id: 'measure', icon: 'ruler', emoji: '📏', label: 'Premières mesures', won: measurements.some(isTape) },
-    { id: 'photo', icon: 'camera', emoji: '📸', label: 'Première photo', won: photos.length >= 1 },
-  ];
 }
 
 // ---------- Tendances bien-être (observations, jamais de diagnostic) ----------

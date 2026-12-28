@@ -8,7 +8,8 @@ import { empty } from '../art/blank.js';
 import { weekReport, nextIdea, weekToShow } from '../core/week.js';
 import { prog } from '../core/programday.js';
 import { MUSCLES } from '../data/library.js';
-import { weekStrip, winList } from './home.js';
+import { weekStrip } from './home.js';
+import { winList } from './journey.js';
 import { app } from '../app.js';
 
 let answer = null; // semaine dont la proposition a reçu une réponse

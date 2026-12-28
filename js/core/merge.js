@@ -52,6 +52,7 @@ function mergeKv(key, n, o) { // n : ligne la plus récente, o : l'autre
     for (const [k, v] of Object.entries(b)) if (!empty(v) && (empty(a[k]) || (k in def && alike(a[k], def[k])))) out[k] = v;
     return out;
   }
+  if (key === 'journey') { const top = Math.max(Number(a.top) || 0, Number(b.top) || 0); const seen = [a.seen, b.seen].filter((x) => x != null); return { ...b, ...a, top, ...(seen.length ? { seen: Math.max(...seen) } : {}) }; } // un rang atteint ne redescend jamais
   if (key === 'prog') return a.start !== b.start ? a : fill(a, b, 1); // deux programmes différents ne se mélangent pas
   if (key === 'run') { const vmas = union(a.vmas || [], b.vmas || [], 'date').sort((x, y) => x.date.localeCompare(y.date)); return { ...(a.id !== b.id ? a : fill(a, b, 1)), ...(vmas.length ? { vmas } : {}) }; }
   if (key === 'pantry' || key === 'paths') { const out = { ...b, ...a }; for (const k of Object.keys(a)) if (b[k]) out[k] = later(a[k], b[k]); return out; }
