@@ -3,7 +3,7 @@ import { loadState, state } from './core/state.js';
 import { requestPersistence } from './core/db.js';
 import { APP_NAME, APP_JA, mark, wordmark } from './core/brand.js';
 import { icon } from './core/icons.js';
-import { subNav } from './core/nav.js';
+import { subNav, navPath } from './core/nav.js';
 import { topSheet, esc, toast, closeAllSheets } from './core/ui.js';
 import { today } from './core/dates.js';
 import { allWorkouts } from './core/state.js';
@@ -97,7 +97,7 @@ function parseHash() {
 let lastTab = -1;
 function renderTabbar(active, hidden, path = '') {
   const at = TABS.findIndex((t) => t.id === active); const from = lastTab < 0 ? at : lastTab; if (at >= 0) lastTab = at;
-  const subs = subNav(active).map(([to, l]) => `<a href="#/${to}" ${path.split('?')[0].startsWith(to) ? 'aria-current="page"' : ''}>${l}</a>`).join('');
+  const subs = subNav(active).map(([to, l]) => `<a href="#/${to}" ${navPath(path).startsWith(to) ? 'aria-current="page"' : ''}>${l}</a>`).join('');
   tabbar.classList.toggle('hidden', !!hidden);
   tabbar.innerHTML = (at >= 0 ? `<i class="tab-ind" style="--from:${from};--to:${at}"></i>` : '') + '<a class="wordmark side-brand" href="#/accueil">' + mark() + wordmark() + '<span class="kana" lang="ja">' + APP_JA + '</span></a>' + TABS.map((t) =>
     `<a class="tab" href="#/${t.id}" ${t.id === active ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span></a>${t.id === active && subs ? `<div class="subnav">${subs}</div>` : ''}`).join('') +

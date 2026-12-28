@@ -1,23 +1,29 @@
 // « Mon chemin » (onglet de Progrès) : le rang, le bonsaï qui grandit, ce qui le nourrit et les souvenirs.
 // Aucun point n'est affiché d'emblée : le détail du calcul se lit en dépliant « Comment ça marche ».
 import { state, saveSettings } from '../core/state.js';
-import { shortDate } from '../core/dates.js';
+import { today, shortDate } from '../core/dates.js';
 import { RANKS, FAMILIES, DAY_MAX, WEEK_MAX, rankName, journeyNow, seenRank, souvenirs } from '../core/journey.js';
 import { smallWins } from '../core/wins.js';
 import { bonsai, crest } from '../art/bonsai.js';
 import { landscape, moment, medal } from '../art/scenes.js';
+import { phrase, forToday } from '../core/motivation.js';
+import { daysAway, workoutsOn, plannedWorkout } from '../core/stats.js';
+import { paused } from '../core/pause.js';
 import { topbar, sec, dash, cell } from '../core/layout.js';
 import { icon } from '../core/icons.js';
 import { esc, bar, plural } from '../core/ui.js';
 import { app } from '../app.js';
 
 export const winList = (l) => `<div class="wins">${l.map((w) => `<div class="win"><span class="thumb ${{ record: 'coral', back: 'coral', count: 'sun', week: 'sun' }[w.kind] || 'sage'}">${icon(w.icon)}</span><p><b>${esc(w.text)}</b><br><span class="subtle">${esc(w.sub)}</span></p></div>`).join('')}</div>`;
-// Rang en une ligne, pour l'accueil et l'aperçu de Progrès
-export const rankLine = (j) => `<a class="row rankline" href="#/progres/chemin">${crest(j.i)}<span class="grow"><b>${rankName(j.i)}</b>${j.fresh ? '<span class="tag">Nouveau rang</span>' : ''}${bar(j.progress)}</span><span class="rk-tree">${tree(j)}</span></a>`;
+// Rang en une pastille, sur l'accueil
+export const rankPill = (j) => `<a class="rank-pill" href="#/progres/chemin">${crest(j.i)}<span class="grow"><b>${rankName(j.i)}</b>${j.fresh ? '<small>Nouveau rang</small>' : bar(j.progress)}</span>${icon('right', 'chev')}<span class="sr-only">Ouvrir Mon chemin</span></a>`;
 export const tree = (j) => bonsai({ rank: j.i, progress: j.progress, share: j.share });
 
 const FULL = 20; // jours sur quatre semaines : cinq par semaine remplissent la barre, le reste est libre
 const souvenir = (s, i) => `<div class="badge ${s.date ? '' : 'off'}">${medal(icon(s.icon), i)}${esc(s.label)}${s.date ? `<span class="subtle">${esc(shortDate(s.date))}</span>` : '<span class="sr-only"> (à découvrir)</span>'}</div>`;
+
+// Phrase japonaise, choisie selon la vraie journée (elle était sur l'accueil jusqu'au 28/12/2026)
+const word = ({ days, workouts }) => { const t = today(); const done = workoutsOn(t, workouts)[0]; return phrase(...forToday({ away: daysAway(days, workouts), done, planned: !!plannedWorkout(t, state.profile), checkin: days.find((d) => d.id === t)?.checkin, paused: paused('seances') })); };
 
 export async function journeyView(ctx, tabs) {
   const j = await journeyNow(ctx); const all = souvenirs(ctx); const got = all.filter((s) => s.date).sort((a, b) => b.date.localeCompare(a.date)); const later = all.filter((s) => !s.date);
@@ -40,6 +46,7 @@ export async function journeyView(ctx, tabs) {
       <ul class="dots"><li>Chaque domaine vécu dans la journée donne un point, quelle que soit la quantité.</li><li>${DAY_MAX} points au plus par jour et ${WEEK_MAX} par semaine : en faire plus n’apporte rien de plus.</li><li>Le poids, les calories, les distances et les charges ne comptent jamais.</li><li>Rien ne baisse. Un jour vide, une pause ou une longue absence ne retirent rien.</li><li>Ton arbre fleurit au printemps.</li></ul>
       <p class="muted">Tu as ${plural(j.points, 'point', 'points')}.${j.last ? '' : ` ${rankName(j.next)} commence à ${RANKS[j.next][0]}.`}</p>
       <button class="btn secondary small" data-a="wayHome">${home ? 'Ne plus afficher sur l’accueil' : 'Afficher sur l’accueil'}</button></details></section>`),
+    cell(12, 12, sec('', word(ctx), { cls: 'say' })),
   )}</div>`;
 }
 export const journeyActions = { async wayHome() { await saveSettings({ wayHome: state.settings.wayHome === false }); app.refresh(); } };

@@ -7,7 +7,7 @@ export const VISIT = [
   ['accueil', 'L’accueil, ta journée', 'Commence toujours ici : tout ce qui compte aujourd’hui.', '@salut', 'accueil', [
     ['play', 'Ta séance du jour', 'Touche « Commencer », ou « Changer » si elle ne te va pas.'],
     ['bowl', 'Ton prochain repas', 'Le reste de la journée se déplie juste en dessous.'],
-    ['drop', 'L’eau et l’humeur', 'Un geste suffit pour les noter.']]],
+    ['drop', 'Ma journée', 'L’eau, tes habitudes et ton humeur, notées d’un geste.']]],
   ['sport', 'Sport, pour bouger', 'Chez toi, en salle ou dehors. Tu choisis.', '@allez', 'sport', [
     ['dumbbell', 'Des séances guidées', 'Chaque exercice est montré, avec les temps de repos.'],
     ['route', 'Courir et marcher', 'Un programme progressif, et ton tracé sur la carte.'],
@@ -17,9 +17,9 @@ export const VISIT = [
     ['cart', 'Ta liste de courses', 'Elle se fait toute seule, avec un prix estimé.'],
     ['heart', 'J’ai envie de…', 'Écris ton envie, tu reçois la vraie recette.']]],
   ['progres', 'Progrès, à ton rythme', 'Bien plus que la balance.', '@bravo', 'progres', [
-    ['progress', 'Tes courbes', 'Séances, énergie, sommeil, mesures.'],
+    ['calendar', 'Tes bilans', 'La semaine, le mois, tes tendances et tes records.'],
     ['leaf', 'Mon chemin', 'Ton rang et ton bonsaï grandissent avec toi, sans jamais reculer.'],
-    ['camera', 'Tes photos', 'Elles restent sur cet appareil.']]],
+    ['camera', 'Tes mesures et photos', 'Elles restent sur cet appareil.']]],
   ['bien-etre', 'Bien-être, pour t’écouter', 'Note ce que tu veux, laisse le reste.', '@zen', 'bien-etre', [
     ['heart', 'Comment tu te sens', 'Humeur, énergie, sommeil, courbatures.'],
     ['book', 'Comprendre mon corps', 'Des explications claires, avec leurs sources.'],
@@ -75,12 +75,12 @@ export const GUIDE = [
     { q: 'Faut-il des compléments ?', steps: ['Regarde d’abord ce que tes repas apportent déjà.', 'Chaque fiche dit ce qui est utile ou non, avec ses sources.'], to: 'nutrition/complements', go: 'Ouvrir les compléments' },
   ] },
   { id: 'progres', title: 'Suivre mes progrès', icon: 'progress', tone: 'sun', items: [
-    { q: 'Lire mes progrès', steps: ['L’aperçu réunit séances, objectifs et records.', 'Le bilan du mois compare les mêmes jours du mois d’avant.', 'Les tendances montrent tes courbes.'], to: 'progres', go: 'Ouvrir Progrès', more: ['progres/vue', 'progres/bilan', 'progres/tendances'] },
-    { q: 'Faire grandir mon bonsaï', steps: ['Dans Progrès, ouvre « Mon chemin ».', 'Bouger, te nourrir, récupérer et prendre soin de toi le font grandir.', 'Tes petites victoires y laissent un souvenir.'], to: 'progres/chemin', go: 'Ouvrir Mon chemin', tip: 'Un jour de repos compte aussi, et une pause ne retire rien. Pour le masquer de l’accueil, ouvre « Comment ça marche ».' },
+    { q: 'Lire mes progrès', steps: ['Dans Progrès, ouvre « Bilans ».', 'Choisis « Semaine », « Mois » ou « Tendances ».', '« Au total » réunit tes records, tes distances et tes douze semaines.'], to: 'progres/bilan', go: 'Ouvrir les bilans', more: ['progres', 'progres/vue', 'progres/tendances'] },
+    { q: 'Faire grandir mon bonsaï', steps: ['Touche ton rang sur l’accueil, ou ouvre Progrès.', 'Bouger, te nourrir, récupérer et prendre soin de toi le font grandir.', 'Tes petites victoires y laissent un souvenir.'], to: 'progres/chemin', go: 'Ouvrir Mon chemin', tip: 'Un jour de repos compte aussi, et une pause ne retire rien. Pour le masquer de l’accueil, ouvre « Comment ça marche ».' },
     { q: 'Faire le point sur ma semaine', steps: ['Le dimanche et le lundi, le bilan t’attend sur l’accueil.', 'Il montre ce que tu as fait, puis une seule idée.', 'Tu acceptes l’idée, ou tu gardes ton rythme.'], to: 'progres/semaine', go: 'Ouvrir le bilan' },
     { q: 'Noter mon poids', steps: ['Ajoute un relevé quand tu veux.', 'Regarde la tendance plutôt que le chiffre du jour.'], to: 'progres/poids', go: 'Ouvrir Poids', when: 'weight' },
     { q: 'Prendre mes mesures ou une photo', steps: ['Une fois par mois suffit.', 'Mesure toujours au même endroit.', 'Pour les photos : même lumière et même tenue.'], to: 'progres/mesures', go: 'Ouvrir Mesures', tip: 'Les photos restent sur cet appareil.', more: ['progres/photos'] },
-    { q: 'Choisir mes petites habitudes', steps: ['Sur l’accueil, ouvre « Petites habitudes » et coche-les.', 'Touche « Modifier la liste » pour la changer.'], to: 'progres/habitudes', go: 'Voir mes habitudes' },
+    { q: 'Choisir mes petites habitudes', steps: ['Coche-les sur l’accueil, dans « Ma journée ».', 'Pour changer la liste, ouvre Progrès, puis « Habitudes ».'], to: 'progres/habitudes', go: 'Voir mes habitudes' },
   ] },
   { id: 'bien-etre', title: 'Me sentir bien', icon: 'heart', tone: 'plum', items: [
     { q: 'Noter comment je me sens', steps: ['Touche une valeur : humeur, énergie, sommeil.', 'Ouvre une ligne pour le reste : stress, corps, cycle.', 'Ton coach s’en sert pour adapter sa proposition.'], to: 'bien-etre', go: 'Ouvrir Bien-être' },

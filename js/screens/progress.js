@@ -24,14 +24,16 @@ import { distanceSec, distanceActions } from './distance.js';
 import { anyPaused } from '../core/pause.js';
 import { coachNow, coachProgress } from '../core/coachday.js';
 import { weekView, weekActions } from './week.js';
-import { journeyNow, souvenirs, rankName, RANKS } from '../core/journey.js';
-import { journeyView, journeyActions, tree } from './journey.js';
+import { souvenirs } from '../core/journey.js';
+import { journeyView, journeyActions } from './journey.js';
+import { stepsCard } from './health.js';
+import { PROGRESS, progressHome } from '../core/nav.js';
 import { app } from '../app.js';
 
 // Poids, mesures, performances et cycle lus ensemble : la même lecture que « Mon coach »
 const coachRead = async () => `<div class="narrow">${sec('Lecture de ton coach', `<ul class="dots">${coachProgress(await coachNow()).map((r) => `<li>${esc(r.t)}</li>`).join('')}</ul><a class="txt-btn" href="#/coach">Mon coach ${icon('right')}</a>`)}</div>`;
 
-let tab = 'vue';
+let tab = 'chemin';
 let measureKey = 'waist';
 let compare = { pose: 'face', a: null, b: null };
 let ctx = {};
@@ -94,9 +96,17 @@ function performances(workouts) {
   }).join('')}</div>`;
 }
 
+// Sous le bilan de la semaine en cours : les objectifs choisis et, si des pas ont été importés, « Mes pas »
+function weekMore(query) {
+  if (query?.du && weekStart(query.du) !== weekStart(today())) return '';
+  const sum = weekSummary(today(), { days: ctx.days, workouts: ctx.workouts, profile: state.profile, goals: state.weeklyGoals }); const g = sum.goals; // ramenés aux jours sans pause
+  return dash(cell(6, 12, sec('Objectifs de la semaine', [['sessions', 'Séances ou activités', sum.sessions, 'var(--coral)'], ['checkins', 'Check-ins', sum.checkins, 'var(--sage)'], ['waterDays', 'Jours bien hydratés', sum.waterDays, 'var(--water)']].map(([k, l, v, c]) => `
+        <div class="goal" style="--c:${c}"><div class="row between"><span>${l}</span><span class="num">${g[k] == null ? `${v}, en pause` : `${v} sur ${g[k]}`}</span></div>${g[k] == null ? '' : bar(v / g[k])}</div>`).join(''), { link: '<a class="link" href="#/reglages">Ajuster</a>' })), cell(6, 12, stepsCard(ctx.days)));
+}
+
 function overview() {
   const { days, workouts, measurements, photos } = ctx;
-  const p = state.profile; const sum = weekSummary(today(), { days, workouts, profile: p, goals: state.weeklyGoals }); const g = sum.goals; // ramenés aux jours sans pause
+  const p = state.profile; const sum = weekSummary(today(), { days, workouts, profile: p, goals: state.weeklyGoals }); const g = sum.goals;
   const minutes = workouts.reduce((s, w) => s + (w.minutes || 0), 0);
   const from = addDays(today(), -30);
   const sleep = series(days, 'sleepHours', from); const energy = series(days, 'energy', from);
@@ -105,9 +115,7 @@ function overview() {
   return `${kpis([[workouts.length, '', workouts.length > 1 ? 'séances et activités' : 'séance ou activité'], [aw, '', aw > 1 ? 'semaines actives' : 'semaine active'],
     [minutes >= 120 ? fmtNum(minutes / 60, 1) : minutes, minutes >= 120 ? 'h' : 'min', 'en mouvement'], [won, '', won > 1 ? 'petites victoires' : 'petite victoire']])}
     ${dash(
-    cell(6, 6, sec('Objectifs de la semaine', [['sessions', 'Séances ou activités', sum.sessions, 'var(--coral)'], ['checkins', 'Check-ins', sum.checkins, 'var(--sage)'], ['waterDays', 'Jours bien hydratés', sum.waterDays, 'var(--water)']].map(([k, l, v, c]) => `
-        <div class="goal" style="--c:${c}"><div class="row between"><span>${l}</span><span class="num">${g[k] == null ? `${v}, en pause` : `${v} sur ${g[k]}`}</span></div>${g[k] == null ? '' : bar(v / g[k])}</div>`).join(''), { link: '<a class="link" href="#/reglages">Ajuster</a>' })),
-    cell(6, 6, sec('', phrase(...forWeek(sum.sessions, g.sessions, workouts.length), { who: true }), { cls: 'say' })),
+    cell(12, 12, sec('', phrase(...forWeek(sum.sessions, g.sessions, workouts.length), { who: true }), { cls: 'say' })),
     cell(5, 6, sec('12 dernières semaines', heatmap(days, workouts))),
     cell(7, 6, sec('Records', performances(workouts))),
     cell(12, 12, distanceSec(workouts)),
@@ -225,22 +233,16 @@ function habitsView() {
 export default {
   title: 'Progrès',
   async render(params, query) {
-    if (params[0]) tab = params[0];
+    const groups = PROGRESS(); const known = groups.flatMap(([k, l, sub]) => [[k, l, l], ...sub]);
+    tab = known.some(([k]) => k === params[0]) ? params[0] : 'chemin';
     const [days, workouts, measurements, photos] = await Promise.all([allDays(), allWorkouts(), allMeasurements(), allPhotos()]);
     ctx = { days, workouts, measurements, photos };
-    const track = state.settings.trackWeight;
-    if (tab === 'poids' && !track) tab = 'vue';
-    const tabs = [['vue', 'Aperçu'], ['chemin', 'Mon chemin'], ['semaine', 'Bilan de la semaine'], ['bilan', 'Bilan du mois'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
-    const body = tab === 'semaine' ? weekView(ctx, query) : tab === 'bilan' ? monthView(ctx, query) : tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) + await coachRead() : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
-    const nav = `<div class="tabs" role="tablist" style="margin-top:var(--sp-2)">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>`;
+    const home = progressHome(tab); const sub = groups.find(([k]) => k === home)[2];
+    const nav = `<div class="tabs four" role="tablist" aria-label="Progrès">${groups.map(([k, l]) => `<button role="tab" aria-selected="${home === k}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>`;
     if (tab === 'chemin') return journeyView(ctx, nav);
-    const j = tab === 'vue' ? await journeyNow(ctx) : null;
-    // Le rang se lit sur l'aperçu ; les autres vues portent leur nom et vont droit au contenu
-    return page(tab !== 'vue' ? banner({ tone: 'butter', over: 'Progrès', title: tabs.find(([k]) => k === tab)?.[1] || 'Progrès' }) : banner({ tone: 'butter', title: 'Progrès', art: tree(j),
-      sub: `${rankName(j.i)}. ${RANKS[j.i][3]}.`,
-      extra: `<div style="max-width:240px;margin-top:var(--sp-4);--c:var(--coral)">${bar(j.progress)}<a class="txt-btn" href="#/progres/chemin">Voir mon chemin ${icon('right')}</a></div>` }), `
-      ${nav}
-      ${body}`);
+    const views = { semaine: () => weekView(ctx, query) + weekMore(query), bilan: () => monthView(ctx, query), tendances: () => trendsView(ctx), vue: overview, poids: async () => weightView(measurements) + await coachRead(), mesures: measuresView, photos: photosView, habitudes: habitsView };
+    const pick = sub.length ? `<div class="segmented seg-auto sub-tabs" role="group" aria-label="${groups.find(([k]) => k === home)[1]}">${sub.map(([k, l]) => `<button data-a="tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>` : '';
+    return page(banner({ tone: 'butter', over: 'Progrès', title: [...known].reverse().find(([k]) => k === tab)[2] }), `${nav}${pick}${await views[tab]()}`);
   },
   unmount() { revokeUrls(); },
   actions: {
