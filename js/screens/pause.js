@@ -44,7 +44,7 @@ function status(cur) {
 
 export function pauseView() {
   const cur = current(); if (!cur) editing = false; start(cur); const past = pastPauses();
-  return page(banner({ tone: 'dusk', backBtn: 'reglages', title: 'Mode pause', sub: 'Vacances, famille, déplacement, ou simplement besoin de souffler.', art: figure('@the', { live: true }) }), `
+  return page(banner({ tone: 'dusk', backBtn: 'reglages', title: 'Mode pause', sub: 'Vacances, famille, déplacement, ou simplement besoin de souffler.', art: figure('@moi', { box: '0 0 132 128' }) }), `
     ${cur && !editing ? status(cur) : form(cur)}
     <div class="split">${sec('Pendant la pause', `<ul class="dots"><li>Les objectifs en pause ne sont plus attendus, et ces jours ne comptent pas dans tes bilans.</li><li>Rien n’est effacé : historique, rang, petites victoires et records restent tels quels.</li><li>L’app reste entièrement utilisable. Un repas, une marche ou une séance notés comptent normalement.</li><li>Au retour, ton programme reprend au jour prévu, sans séance à rattraper.</li></ul>
       <p class="hint" style="margin-top:var(--sp-3)">TATAKAE n’envoie pas de notification sur ton téléphone. La pause met en veille les rappels affichés dans l’app.</p>`)}

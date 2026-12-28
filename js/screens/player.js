@@ -201,7 +201,7 @@ export function endWins(w, before) {
 function doneView() {
   const { minutes } = S;
   const doneCount = S.results.filter((r) => !r.skipped).length;
-  return `<div class="player">${stage('sage', companion(afterEffort({ minutes, pain: S.pain.length > 0, feeling: S.feeling, ...S.before })[0]))}
+  return `<div class="player">${stage('sage', companion())}
     <div class="player-main"><h1>Séance terminée</h1>
       <p class="muted num">${minutes} min, ${plural(doneCount, 'série réalisée', 'séries réalisées')}${S.pain.length ? `, ${plural(S.pain.length, 'inconfort noté', 'inconforts notés')}` : ''}</p>
       ${phrase(...afterEffort({ minutes, pain: S.pain.length > 0, feeling: S.feeling, ...S.before }))}

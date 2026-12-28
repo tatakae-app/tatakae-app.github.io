@@ -6,6 +6,7 @@ import { RANKS, FAMILIES, DAY_MAX, WEEK_MAX, rankName, journeyNow, seenRank, sou
 import { smallWins } from '../core/wins.js';
 import { bonsai, crest } from '../art/bonsai.js';
 import { landscape, moment, medal } from '../art/scenes.js';
+import { figure } from '../art/figure.js';
 import { phrase, forToday } from '../core/motivation.js';
 import { daysAway, workoutsOn, plannedWorkout } from '../core/stats.js';
 import { paused } from '../core/pause.js';
@@ -34,7 +35,7 @@ export async function journeyView(ctx, tabs) {
       : `<div class="row between way-next"><h2>Vers ${rankName(j.next).toLowerCase()}</h2>${crest(j.next, true)}</div>`;
   const top = `<header class="home-top way ${moment()} ${j.fresh ? 'fresh' : ''}">${landscape()}${topbar()}
     <div class="ban-in"><div class="way-id">${crest(j.i)}<div><p class="over">Mon chemin</p><h1>${rankName(j.i)}</h1></div></div><p class="lead">${esc(RANKS[j.i][3])}.</p></div>
-    <div class="way-tree">${tree(j)}</div></header>`;
+    <div class="way-me" aria-hidden="true">${figure('@moi', { box: '0 0 92 150' })}</div><div class="way-tree">${tree(j)}</div></header>`;
   return `${top}<div class="wrap">${tabs}${dash(
     cell(7, 12, [sec('', `${lead}${j.last ? '' : bar(j.progress)}<p class="muted way-note">${j.first ? 'Tout ce que tu avais déjà noté compte. ' : ''}Tout reste acquis, même après une pause.</p>`, { cls: 'act' }),
       sec('Ce qui le fait grandir', `<div class="fams">${FAMILIES.map(([k, name, ic, c, what]) => `<div style="--c:${c}"><span class="fi">${icon(ic)}</span><div class="grow"><div class="row between"><b>${name}</b><span class="subtle num">${plural(j.recent[k], 'jour', 'jours')}</span></div>${bar(j.recent[k] / FULL)}<p class="subtle">${what}</p></div></div>`).join('')}</div><p class="hint">Sur les quatre dernières semaines. Un jour de repos compte autant qu’un jour de sport.</p>`)]),

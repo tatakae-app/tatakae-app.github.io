@@ -126,7 +126,7 @@ const leftText = (s) => (s >= 60 ? `Encore ${Math.ceil(s / 60)} min` : 'Dernièr
 function doneView(w) {
   const prev = past[0]; const gap = prev ? diffDays(prev.date, w.date) : null;
   const [k, note] = afterEffort({ minutes: w.minutes, pain: w.pain.length > 0, feeling: w.feeling, gap, count: past.length + 1 });
-  return `<div class="player">${scene(w, totalOf(w.phases), '', companion(k))}<div class="player-main"><h1>Marche terminée</h1>${phrase(k, note)}
+  return `<div class="player">${scene(w, totalOf(w.phases), '', companion())}<div class="player-main"><h1>Marche terminée</h1>${phrase(k, note)}
       <div class="row between" style="margin:var(--sp-4) 0 var(--sp-4)"><span>Durée</span><div class="stepper"><button data-a="wkFix" data-d="-1" aria-label="Une minute de moins">${icon('minus')}</button><span class="val" style="min-width:90px">${w.minutes} min</span><button data-a="wkFix" data-d="1" aria-label="Une minute de plus">${icon('plus')}</button></div></div>
       <div class="row between" style="margin:0 0 var(--sp-4)"><label for="wk-d">Distance (facultatif)</label><span class="row" style="gap:var(--sp-2)"><input id="wk-d" class="input num" style="width:104px;text-align:right" inputmode="decimal" autocomplete="off" data-c="wkDist" value="${esc(w.dist || '')}" placeholder="Ex. 2,4"> km</span></div>
       ${w.gps?.m >= 100 ? `<p class="hint" style="margin:calc(-1 * var(--sp-2)) 0 var(--sp-3);text-align:left">Mesurée par le GPS${w.gps.gap ? ', avec un passage sans signal : vérifie-la' : ', à quelques pour cent près'}. Tu peux la corriger.</p>` : ''}

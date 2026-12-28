@@ -91,7 +91,7 @@ const SUB = { but: 'On part de ce que tu veux, pas de tes habitudes d’aujourd�
 export async function wizardView() {
   [ms, workouts] = await Promise.all([allMeasurements(), allWorkouts()]); if (!state.prog.draft) { await saveProg({ draft: await fresh(state.prog.a) }); step = 0; pick = null; } const d = D(); step = Math.min(STEPS.length - 1, d.step || 0); const [k, title] = STEPS[step];
   const view = k === 'plan' ? planView(d) : `<div class="narrow">${VIEW[k](d)}<div class="grid-2" style="margin-top:var(--sp-4)">${step ? '<button class="btn secondary" data-a="pwBack">Retour</button>' : `<a class="btn secondary" href="#/${prog() ? 'programme' : 'accueil'}">Plus tard</a>`}<button class="btn" data-a="pwNext">${step === STEPS.length - 2 ? 'Voir ma proposition' : 'Continuer'}</button></div></div>`;
-  return page(banner({ tone: 'peach', back: prog() ? 'programme' : 'accueil', over: k === 'plan' ? '' : `Étape ${step + 1} sur ${STEPS.length - 1}`, title, sub: SUB[k], art: step === 0 ? figure('@salut', { live: true }) : '', extra: k === 'plan' ? '' : `<div style="margin-top:var(--sp-4);max-width:320px">${bar((step + 1) / (STEPS.length - 1))}</div>` }), view);
+  return page(banner({ tone: 'peach', back: prog() ? 'programme' : 'accueil', over: k === 'plan' ? '' : `Étape ${step + 1} sur ${STEPS.length - 1}`, title, sub: SUB[k], art: step === 0 ? figure('@moi') : '', extra: k === 'plan' ? '' : `<div style="margin-top:var(--sp-4);max-width:320px">${bar((step + 1) / (STEPS.length - 1))}</div>` }), view);
 }
 
 // Ce qui est tapé est lu avant tout nouvel affichage

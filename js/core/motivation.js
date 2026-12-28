@@ -10,14 +10,13 @@ export const JA = {
   rythme: { ja: '自分のペースで。', ro: 'Jibun no pēsu de.', fr: 'À ton propre rythme.' },
 };
 
-// Posture de l'avatar qui va avec chaque phrase : il réussit, il encourage, il se repose
-export const WHO = { pas: '@bravo', tenir: '@allez', rythme: '@the' };
-export const companion = (key, o = {}) => figure(WHO[key], { live: true, ...o });
+// Le personnage choisi dans « Mon avatar », à côté d'une phrase ou en fin de séance
+export const companion = (o = {}) => figure('@salut', o);
 
 // who : l'avatar dit la phrase (seulement si l'écran ne le montre pas déjà en grand)
 export function phrase(key, note = '', { who = false } = {}) {
   const p = JA[key];
-  return `<div class="ja ${who ? 'who' : ''}">${who ? `<span class="ja-w" aria-hidden="true">${companion(key, { box: key === 'rythme' ? '62 48 84 98' : '52 -12 96 158', bare: true })}</span>` : ''}<p class="ja-t" lang="ja">${p.ja}</p><p class="ja-f">« ${p.fr} »</p><p class="ja-r" lang="ja-Latn">${p.ro}</p>${note ? `<p class="ja-n">${esc(note)}</p>` : ''}</div>`;
+  return `<div class="ja ${who ? 'who' : ''}">${who ? `<span class="ja-w" aria-hidden="true">${companion({ box: '0 0 92 124' })}</span>` : ''}<p class="ja-t" lang="ja">${p.ja}</p><p class="ja-f">« ${p.fr} »</p><p class="ja-r" lang="ja-Latn">${p.ro}</p>${note ? `<p class="ja-n">${esc(note)}</p>` : ''}</div>`;
 }
 
 const nth = (n) => (n === 1 ? 'C’est ta première.' : `C’est ta ${n}e.`);

@@ -94,7 +94,7 @@ function outcome(l) {
 }
 function doneView(l) {
   const prev = past[0]; const gap = prev ? diffDays(prev.date, l.date) : null; const pain = l.body === 'pain'; const [k, note] = afterEffort({ minutes: Math.max(1, Math.round(l.sec / 60)), pain, feeling: l.feeling, gap, count: past.length + 1 }); const test = l.type === 'test';
-  return `<div class="player run-end">${scene(l, 1e12, companion(k))}<div class="player-main"><h1>${test ? 'Test terminé' : l.type === 'marche' ? 'Marche terminée' : 'Course terminée'}</h1>${phrase(k, note)}<div class="run-done">
+  return `<div class="player run-end">${scene(l, 1e12, companion())}<div class="player-main"><h1>${test ? 'Test terminé' : l.type === 'marche' ? 'Marche terminée' : 'Course terminée'}</h1>${phrase(k, note)}<div class="run-done">
       ${test && !isTest(l) ? '<p class="note"><span>Les six minutes n’ont pas été courues d’affilée : pas de VMA cette fois. La sortie compte quand même, et tu pourras refaire le test un autre jour.</span></p>' : ''}
       ${isTest(l) ? `<div class="field"><label for="rl-t">Distance parcourue pendant les 6 minutes (m)</label><input id="rl-t" class="input" inputmode="numeric" autocomplete="off" data-c="rlField" data-k="testDist" data-live value="${esc(l.testDist)}" placeholder="Ex. 1000"></div>` : ''}
       <div class="input-row"><div class="field"><label for="rl-min">Durée totale (min)</label><input id="rl-min" class="input" inputmode="decimal" autocomplete="off" data-c="rlTime" value="${clock(l.sec)}"></div><div class="field"><label for="rl-d">Distance totale (km)</label><input id="rl-d" class="input" inputmode="decimal" autocomplete="off" data-c="rlField" data-k="dist" data-live value="${esc(l.dist)}" placeholder="Ex. 3,2"></div></div>

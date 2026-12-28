@@ -50,7 +50,7 @@ export default {
     const h = (n) => `${String(n).replace('.', ',')} h`;
     const sleep = sleepOf(day) ?? state.profile.sleepGoalHours ?? 7;
     const row = (l, k, color) => [l, series(days, k, from), { color, unit: '/5', yMin: 1, yMax: 5, decimals: 0 }];
-    return page(banner({ tone: 'dusk', title: 'Bien-être', sub: c.mood ? `${date === t ? 'Aujourd’hui' : 'Ce jour-là'}, humeur ${MOODS[c.mood - 1].l.toLowerCase()}.` : 'Note ce que tu veux, laisse le reste.', art: figure(!c.mood || c.mood === 3 ? '@zen' : c.mood > 3 ? '@salut' : '@the', { live: true, box: '34 14 132 128', mood: c.mood && c.mood < 3 ? 'doux' : undefined }) }), `
+    return page(banner({ tone: 'dusk', title: 'Bien-être', sub: c.mood ? `${date === t ? 'Aujourd’hui' : 'Ce jour-là'}, humeur ${MOODS[c.mood - 1].l.toLowerCase()}.` : 'Note ce que tu veux, laisse le reste.', art: figure('@moi', { box: '0 0 132 128' }) }), `
       ${sec('', hub([['bien-etre/comprendre', 'book', 'plum', 'Comprendre mon corps', 'Fiches claires et recherche'], ['bien-etre/soins', 'heart', 'coral', 'Body Wellness', idea ? `${idea.r.t}, ${minutesOf(idea.r)} min` : 'Ventre, visage, jambes'], ['bien-etre/respirer', 'leaf', 'sage', 'Respirer', 'Quelques minutes de calme']]))}
       ${dash(cell(7, 12, `<section class="sec">
         <div class="daynav"><button class="icon-btn" data-a="shift" data-d="-1" aria-label="Jour précédent">${icon('left')}</button>

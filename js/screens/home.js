@@ -209,11 +209,9 @@ export default {
     const away = daysAway(days, workouts);
     const way = state.settings.wayHome === false ? null : await journeyNow({ days, workouts });
     const real = plan.days[t] || {}; const dp = { ...awake(plan).days[t], ...Object.fromEntries(Object.entries(real).filter(([s]) => day.meals?.[s]?.status)) }; const slot = nextSlot(dp, day);
-    const low = (day.checkin?.mood && day.checkin.mood <= 2) || (day.checkin?.energy && day.checkin.energy <= 2);
-    const pose = done.length ? '@bravo' : low ? '@the' : paused('seances') ? '@the' : away != null && away >= 4 ? '@allez' : !planned && !ctx.run && moment() === 'nuit' ? '@zen' : '@salut'; // accueille, encourage ou se repose
     const hero = `<header class="home-top ${moment()} ${way ? 'duo' : ''}">
         ${landscape()}
-        ${way ? `<div class="home-tree" aria-hidden="true">${tree(way)}</div>` : ''}<div class="home-fig" aria-hidden="true">${figure(pose, { live: true, box: '58 -4 92 150', bare: true, dark: moment() === 'nuit' })}</div>
+        ${way ? `<div class="home-tree" aria-hidden="true">${tree(way)}</div>` : ''}<div class="home-fig" aria-hidden="true">${figure('@moi', { box: '0 0 92 150' })}</div>
         ${topbar()}
         <div class="ban-in"><p class="over">${esc(longDate(t))}</p>
           <h1>${greeting()}${p.firstName ? `,<br>${esc(p.firstName)}` : ''}</h1>

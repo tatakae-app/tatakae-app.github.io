@@ -232,9 +232,9 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 .v3-row { display: grid; gap: var(--sp-2); } .v3-opts { display: flex; flex-wrap: wrap; gap: var(--sp-2); } .v3-b { min-height: 44px; padding: 0 var(--sp-3); border-radius: 22px; background: var(--fill); font-size: var(--fs-sub); font-weight: 600; transition: background .25s, color .25s, transform .25s var(--ease); } .v3-b:active { transform: scale(.95); } .v3-b[aria-pressed=true] { background: var(--e-sel); color: var(--sel-ink); }
 .v3-mini { position: absolute; z-index: 2; right: 14px; bottom: 14px; display: flex; gap: var(--sp-2); } .v3-mini .v3-b { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 600 var(--fs-sub)/1 var(--num); } .v3-mini .v3-b[aria-pressed=true] { background: var(--ink); }
 /* dessin simple, si la 3D n'est pas disponible */
-.rim { opacity: .95; } .rim * { stroke: #FFF6E3; stroke-width: 3.2; } .rim path:not(.ln), .rim circle, .rim ellipse { fill: #FFF6E3; } .rim .dt, .rim .ln { display: none; } .thumb .rim { opacity: .8; }
-.f-band, .f-db, .f-floor, .f-arrow { fill: none; } .f-mus { fill: #FFC64D; stroke: #8A3A12; stroke-width: .7; opacity: .92; } .f-cup { fill: #FFF6E3; stroke: #B5603C; stroke-width: 1.2; } .f-stick { fill: none; stroke: #7A4431; stroke-width: 1; }
-.ghost:not(.icon-btn) { opacity: .32; } .f-arrow { stroke: var(--ink); stroke-width: 2.2; } .f-arrow.b { stroke: var(--sunk); stroke-width: 5.5; }
+.f-man { fill: none; stroke: var(--ink-3); } .f-man circle { fill: var(--ink-3); stroke: none; } .p-sol { fill: var(--ink); opacity: .13; }
+.f-band, .f-db, .f-floor { fill: none; } 
+
 .f-prop { fill: var(--prop); } .f-db { stroke: var(--ink); stroke-width: 4; } .f-band { stroke: var(--coral); stroke-width: 2.6; } .f-floor { stroke: color-mix(in srgb, var(--ink) 26%, transparent); stroke-width: 1.6; } .thumb .f-floor, .ban-art .f-floor { display: none; }
 .f-cable, .f-lever, .f-pad { fill: none; } .f-cable { stroke: color-mix(in srgb, var(--ink) 62%, transparent); stroke-width: 1.8; } .f-lever { stroke: var(--prop); stroke-width: 5; } .f-pad { stroke: var(--coral); stroke-width: 7; }
 .f-disc { fill: var(--ink); stroke: var(--paper); stroke-width: 1.4; } .f-hub, .f-hub2 { fill: var(--paper); } .f-hub2 { fill: var(--ink); } .f-roll { fill: var(--coral); } .f-wheel { fill: none; stroke: var(--prop); stroke-width: 4; }
@@ -389,7 +389,7 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 .av-stage { position: sticky; top: 0; z-index: 5; } .av-pair { display: flex; justify-content: center; gap: var(--sp-1); } .stage.av-stage .av-pair .fig { width: auto; height: 30vh; min-height: 170px; max-height: 320px; margin: 0; }
 .av-h { margin-bottom: var(--sp-3); } .av-h small { display: inline-block; margin-left: var(--sp-3); font: 500 var(--fs-sub)/1 var(--text); letter-spacing: 0; color: var(--ink-3); }
 .av-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--sp-2); } .av-tiles.two { grid-template-columns: 1fr 1fr; max-width: 340px; }
-.av-tile { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: 0 0 var(--sp-2); border-radius: var(--r-l); background: var(--stage); overflow: hidden; box-shadow: inset 0 0 0 0 var(--btn); font-size: var(--fs-sub); font-weight: 600; line-height: 1.2; transition: box-shadow .2s; } .av-tile .fig { width: 100%; height: 88px; margin-top: var(--sp-2); overflow: hidden; border-radius: 0; background: none; } .av-tile .fig[viewBox^="58"] { height: 132px; }
+.av-tile { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: 0 0 var(--sp-2); border-radius: var(--r-l); background: var(--stage); overflow: hidden; box-shadow: inset 0 0 0 0 var(--btn); font-size: var(--fs-sub); font-weight: 600; line-height: 1.2; transition: box-shadow .2s; } .av-tile .fig { width: 100%; height: 190px; margin-top: var(--sp-2); }
 .av-tile[aria-pressed=true] { box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 5px var(--btn); }
 .av-dots { display: flex; flex-wrap: wrap; gap: var(--sp-2); } .av-dot { width: 52px; height: 52px; padding: var(--sp-1); border-radius: 50%; transition: box-shadow .2s; } .av-dot svg { display: block; width: 100%; } .av-dot path, .av-dot circle { stroke: color-mix(in srgb, var(--ink) 16%, transparent); stroke-width: .6; } .av-dot[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--btn); }
 
@@ -736,3 +736,8 @@ html:has(.gate) { background: var(--paper); } html:has(.gate) body { background:
 @media (max-width: 420px) { .tabs.four { gap: 0; justify-content: space-between; } }
 @media (min-width: 700px) { .home-top.duo { --x0: 62%; --xr: 6%; min-height: 470px; padding-bottom: 120px; } .home-top.duo .lead { max-width: 17em; } .home-top.duo .home-fig { width: 236px; right: 3%; } .home-tree { left: auto; right: 34%; width: 250px; } .sub-tabs { max-width: 480px; } }
 @media (min-width: 1100px) { .home-top.duo { --x0: 66%; --xr: 5%; min-height: 440px; padding-bottom: 0; } .home-top.duo .home-fig { width: 196px; right: 3%; } .home-tree { right: 31%; width: 236px; bottom: 10px; } .home-top.duo .lead { max-width: 15em; } }
+/* Personnages 2D (28/12/2026) : à côté de l'arbre dans « Mon chemin », « Mon avatar » */
+.way-me { position: absolute; z-index: 3; left: 2%; bottom: 12px; width: 118px; } .way-me .fig { width: 100%; } .home-top.way .way-tree { left: 60%; }
+.stage.av-stage .av-pair { padding-bottom: var(--sp-4); } .av-3d { max-width: 300px; margin: 0 auto; } .av .fold .av-h { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-body); }
+@media (min-width: 700px) { .way-me { left: 16%; width: 158px; } }
+@media (min-width: 1100px) { .way-me { left: 40%; width: 150px; bottom: 8px; } .home-top.way .way-tree { left: 72%; } }

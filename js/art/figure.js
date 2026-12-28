@@ -1,10 +1,11 @@
-// Mouvements de TATAKAE. Le corps est dessiné par avatar.js à partir des articulations. Chaque exercice = 2 poses (départ, arrivée) ;
-// on interpole les articulations pour montrer le mouvement.
+// Images de TATAKAE. figure('@…') : le personnage 2D choisi (person.js). figure(exercice) : la démonstration 3D.
+// Le tracé de ce fichier est un schéma sans visage, montré seulement si l'appareil n'affiche pas la 3D.
+// Chaque exercice = 2 poses (départ, arrivée) ; on interpole les articulations pour montrer le mouvement.
 // h tête · n cou · p bassin · e coude · a main · k genou · f cheville
 // suffixe 1 = côté proche, 2 = côté éloigné · b courbure du dos · t direction des orteils
 // Repère : 200 × 150, sol à y = 140.
 
-import { body, cleanAvatar } from './avatar.js';
+import { person } from './person.js';
 import { movePoses, MOVE_SETS } from './moves.js';
 
 const SIDE = { h: [103, 25], n: [100, 42], p: [98, 84], e1: [98, 66], a1: [104, 86], e2: [101, 66], a2: [108, 85], k1: [101, 111], f1: [98, 137], k2: [99, 111], f2: [93, 137], b: 0, t: [10, 1], face: 0 };
@@ -126,17 +127,9 @@ Object.assign(P, {
 Object.assign(P, movePoses({ SIDE, LIE, BENT, PLANK, LSIDE, LONG, DOWN, front, up, arms, legs, two, P }));
 
 // ---------- Compagnon : postures hors exercice (préfixe @) ----------
-const SEAT = { ...SIDE, p: [84, 126], n: [87, 84], h: [91, 67], ...legs([113, 107], [127, 136], -4) };
-const LOTUS = { ...front([117, 100], [124, 117], [129, 124], [86, 132]), n: [100, 76], h: [100, 58], p: [100, 117], t: [-9, 2] };
 Object.assign(P, {
-  '@salut': two({ ...front([114, 66], [117, 86]), mood: 'joie' }, { e1: [122, 41], a1: [129, 21] }, { e1: [122, 41], a1: [137, 26], h: [101.5, 25] }),
-  '@bravo': two({ mood: 'joie' }, front([121, 34], [119, 12]), { ...up(front([120, 30], [115, 8]), -5), k1: [108, 108], k2: [92, 108], f1: [110, 135], f2: [90, 135] }),
-  '@allez': two({ ...front([114, 66], [117, 86]), mood: 'joie' }, { e1: [117, 63], a1: [116, 43] }, { e1: [119, 56], a1: [119, 35], h: [100, 24] }),
-  '@zen': two({ mood: 'zen' }, LOTUS, { ...LOTUS, n: [100, 74.5], h: [100, 56], b: 0 }),
-  '@the': two({ ...SEAT, prop: 'cup', mood: 'calme' }, arms([98, 104], [115, 95]), { ...arms([101, 99], [106, 81]) }),
-  '@bol': two({ ...SEAT, prop: 'bowl', mood: 'joie' }, { e1: [98, 104], a1: [113, 92], e2: [106, 98], a2: [116, 82] }, { e1: [98, 104], a1: [112, 90], e2: [106, 94], a2: [106, 76] }),
+  // Fierté : mains sur les hanches, buste ouvert. Étirement : bras en haut, on penche doucement. Repos : assis, appuyé en arrière. Arbre : à genoux, arrosoir en main.
 });
-
 const lerp = (a, b, t) => (Array.isArray(a) ? [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] : typeof a === 'number' && typeof b === 'number' ? a + (b - a) * t : a);
 const r1 = (v) => Math.round(v * 10) / 10;
 const pl = (cls, ...pts) => `<polyline class="${cls}" points="${pts.map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ')}"/>`;
@@ -186,8 +179,6 @@ function draw(id, t, o = {}) {
   else if (kind === 'ankles') gear = pl('f-band', [q.f2[0], q.f2[1] - 7], [q.f1[0], q.f1[1] - 7]);
   else if (kind === 'ankleBand') gear = pl('f-band', src, q.f1) + hook;
   else if (kind === 'ankleCable') gear = pl('f-cable', src, [q.f1[0], q.f1[1] - 5]);
-  else if (kind === 'cup') gear = `<path class="f-cup" d="M${r1(q.a1[0] - 1)} ${r1(q.a1[1] - 7)}h9l-1.300 8.500h-6.400Z"/>`;
-  else if (kind === 'bowl') gear = `<path class="f-cup" d="M${r1(q.a1[0] - 6)} ${r1(q.a1[1] - 5)}h17a8.500 8 0 0 1-17 0Z"/><path class="f-stick" d="M${r1(q.a2[0])} ${r1(q.a2[1])}l-9 -2M${r1(q.a2[0])} ${r1(q.a2[1])}l-9 -.4"/>`;
   else if (kind === 'bar') gear = plateAt(q.a1);
   else if (kind === 'backBar') gear = plateAt([q.n[0] - 4, q.n[1] + 1]);
   else if (kind === 'hipBar') gear = plateAt([q.p[0] + 3, q.p[1] - 14]);
@@ -200,32 +191,30 @@ function draw(id, t, o = {}) {
   else if (kind === 'calfPad') gear = `<circle class="f-roll" cx="${r1(q.f1[0] - 8)}" cy="${r1(q.f1[1] + 4)}" r="5.5"/>`;
   else if (kind === 'kneePads') gear = pl('f-pad', [q.k1[0] + 9, q.k1[1] - 7], [q.k1[0] + 9, q.k1[1] + 9]) + pl('f-pad', [q.k2[0] - 9, q.k2[1] - 7], [q.k2[0] - 9, q.k2[1] + 9]);
   const under = kind === 'cable' || kind === 'cables' || kind === 'plate' ? gear : ''; const over = under ? '' : gear;
-  const c = body(q, { avatar: o.avatar, mood: o.mood || q.mood, muscles: o.muscles });
-  const figureParts = c.far + c.farLeg + c.trunk + c.head + c.arm;
-  // Liseré clair, comme un papier découpé : le personnage se détache sur tous les fonds
-  return `${o.bare ? '' : `${q.set ? SETS[q.set] : ''}<path class="f-floor" d="M14 141H186"/>`}${under}<g class="rim">${figureParts}</g>
-    ${c.far}${q.prop === 'db' ? db(q.a2) : ''}${c.farLeg}${c.trunk}${c.head}${band}${c.arm}${q.prop === 'db' || q.prop === 'db1' ? db(q.a1) : ''}${over}`;
+  const limb = (a, b, c, w) => `<polyline points="${[a, b, c].map((v) => `${r1(v[0])},${r1(v[1])}`).join(' ')}" stroke-width="${w}"/>`;
+  const far = limb(q.n, q.e2, q.a2, 7) + limb(q.p, q.k2, q.f2, 9); const near = limb(q.p, q.k1, q.f1, 9) + limb(q.n, q.p, q.p, 15); const arm = limb(q.n, q.e1, q.a1, 7);
+  const dbs = q.prop === 'db' || q.prop === 'db1' ? db(q.a1) + (q.prop === 'db' ? db(q.a2) : '') : '';
+  return `${o.bare ? '' : `${q.set ? SETS[q.set] : ''}<path class="f-floor" d="M14 141H186"/>`}${under}<g class="f-man"><g opacity=".5">${far}</g>${near}<circle cx="${r1(q.h[0])}" cy="${r1(q.h[1])}" r="9"/>${arm}</g>${band}${dbs}${over}`;
 }
 
-export const hasFigure = (id) => !!P[id];
+export const hasFigure = (id) => id?.[0] === '@' || !!P[id];
 
 // Un exercice sans dessin n'affiche pas un mouvement qui n'est pas le sien.
-// pose : 0 = départ, 1 = arrivée · mood : calme | joie | zen | doux · muscles : liste à marquer
-// avatar : seulement pour les vignettes de « Mon avatar » ; partout ailleurs, l'apparence choisie.
+// pose : 0 = départ, 1 = arrivée
 const live = new Map(); let serial = 0;
-export function figure2d(id, { live: moving = false, cls = '', pose = 1, mood, muscles, avatar, box = '8 -8 184 154', bare = false } = {}) {
+export function figure2d(id, { live: moving = false, cls = '', pose = 1, box = '8 -8 184 154', bare = false } = {}) {
   if (!P[id]) return `<svg class="fig nofig ${cls}" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 16v16M35 16v16M7 20v8M41 20v8M13 24h22"/></svg>`;
-  const o = { mood, muscles, bare, avatar: avatar ? cleanAvatar(avatar) : undefined };
+  const o = { bare };
   let ref = ''; if (moving) { ref = `f${++serial}`; live.set(ref, { id, o }); }
   return `<svg class="fig ${cls}" viewBox="${box}" aria-hidden="true" data-fig="${id}" ${moving ? `data-live="${ref}"` : ''}>${draw(id, pose, o)}</svg>`;
 }
 
-// Le personnage de l'app : accueil, bandeaux, messages, « Mon avatar ». Toujours le dessin 2D.
-export const figure = figure2d;
+// '@…' : le personnage de l'app (accueil, bandeaux, messages, « Mon avatar »). Sinon : l'exercice, en 3D.
+export const figure = (id, o = {}) => (id !== '@run' && id?.[0] === '@' ? person(o) : exo(id, { live: o.live, cls: o.cls, pose: o.pose }));
 
 // ---------- Démonstration 3D, réservée aux exercices ----------
 // exo() (vignette) et viewer() (lecteur) réservent la place ; js/art3d/stage.js y dessine le personnage 3D, avec
-// l'apparence choisie dans « Mon avatar ». Sans WebGL 2 ou sans mouvement 3D : le dessin 2D prend la place.
+// l'apparence choisie dans « Mon avatar ». Sans WebGL 2 ou sans mouvement 3D : le schéma prend la place.
 let on3d = null; // null : pas encore testé
 const can3d = () => { if (on3d === null) { try { on3d = !!document.createElement('canvas').getContext('webgl2'); } catch { on3d = false; } } return on3d; };
 const wait = new Map(); let engine = null;
@@ -258,28 +247,8 @@ async function hydrateAll() {
 export const refreshAvatar = () => { engine?.mod?.repaint(); };
 if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') new MutationObserver((l) => { if (l.some((m) => m.addedNodes.length)) hydrateAll(); }).observe(document.documentElement, { childList: true, subtree: true });
 
-// Le mouvement en une image : départ en transparence, trajet des articulations qui bougent le plus
-export function movement(id) {
-  const [A, B] = P[id]; const far = (k) => Math.hypot(A[k][0] - B[k][0], A[k][1] - B[k][1]);
-  const ks = ['a1', 'f1', 'p', ...(A.face == null ? ['a2', 'f2'] : [])].filter((k) => far(k) > 12).sort((x, y) => far(y) - far(x)).slice(0, 2);
-  // Le corps entier se déplace (squat, pompe) : une flèche suffit, les mains ne font que suivre
-  if (ks.includes('p')) { const d = (k) => [B[k][0] - A[k][0], B[k][1] - A[k][1]]; const m = d('p'); for (const k of ['a1', 'a2']) { const i = ks.indexOf(k); if (i >= 0 && Math.hypot(d(k)[0] - m[0], d(k)[1] - m[1]) < 30) ks.splice(i, 1); } }
-  const standing = Math.abs(A.p[1] - A.n[1]) > Math.abs(A.p[0] - A.n[0]);
-  const at = (k, t) => { const v = lerp(A[k], B[k], t); return k === 'p' && standing && A.face != null ? [v[0] - 24, v[1] - 6] : v; }; // flèche du bassin : derrière le dos, pas sur le corps
-  // le trajet réel suit l'arc du membre : on tourne autour de l'articulation parente
-  const root = { a1: 'e1', a2: 'e2', f1: 'k1', f2: 'k2' };
-  const arrows = ks.map((k) => {
-    const p0 = at(k, 0); const p1 = at(k, 1); const r = root[k] ? at(root[k], 0.5) : null; const m = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
-    const d = r ? [m[0] - r[0], m[1] - r[1]] : [0, 0]; const l = Math.hypot(d[0], d[1]) || 1; const bow = r ? far(k) * 0.32 : 0; const c = [m[0] + (d[0] / l) * bow, m[1] + (d[1] / l) * bow];
-    const e = Math.atan2(p1[1] - c[1], p1[0] - c[0]); const w = (s) => `${r1(p1[0] - Math.cos(e + s) * 7)} ${r1(p1[1] - Math.sin(e + s) * 7)}`;
-    const dd = `M${r1(p0[0])} ${r1(p0[1])}Q${r1(c[0])} ${r1(c[1])} ${r1(p1[0])} ${r1(p1[1])}M${w(0.55)}L${r1(p1[0])} ${r1(p1[1])}L${w(-0.55)}`;
-    return `<path class="f-arrow b" d="${dd}"/><path class="f-arrow" d="${dd}"/>`;
-  }).join('');
-  return `<svg class="fig" viewBox="8 -8 184 154" aria-hidden="true"><g class="ghost">${draw(id, 0)}</g>${draw(id, 1, { bare: true })}${arrows}</svg>`;
-}
-
 // Tête et épaules, pour la barre du haut et les messages
-export const bust = (o = {}) => figure('step-jack', { box: '80 6 40 40', pose: 0, mood: 'joie', bare: true, cls: 'bust', ...o });
+export const bust = (o = {}) => person({ ...o, bust: true });
 
 // Anime les personnages « live » tant qu'ils sont à l'écran (respecte « réduire les animations »)
 let raf = 0;
@@ -296,7 +265,7 @@ function animate2d() {
     if (now - last > 32 && !document.hidden) {
       last = now;
       const wave = (ms) => (Math.max(-1, Math.min(1, Math.sin((now / ms) * Math.PI * 2 + Math.PI / 2) * 1.35)) + 1) / 2; // léger temps d'arrêt à chaque pose
-      els.forEach((el) => { const f = live.get(el.dataset.live); if (!f) return; const slow = f.id === '@zen' || f.id === '@the' || f.id === '@bol'; el.innerHTML = draw(f.id, wave(f.id === '@salut' ? 1500 : slow ? 5200 : 3000), f.o); });
+      els.forEach((el) => { const f = live.get(el.dataset.live); if (!f) return; el.innerHTML = draw(f.id, wave(3000), f.o); });
     }
     raf = requestAnimationFrame(loop);
   };

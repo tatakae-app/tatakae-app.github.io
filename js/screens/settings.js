@@ -166,7 +166,7 @@ export default {
     const part = (id) => { const [tone, ic, name, info] = PARTS[id]; return link(`reglages/${id}`, tone, ic, name, info(p, s, g)); };
     const group = (title, rows) => `<section class="sec"><h2>${title}</h2><div class="list">${rows.join('')}</div></section>`;
     return page(banner({ tone: 'plain', back: 'accueil', title: 'Réglages' }), `<div class="settings set-home">
-        <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@salut', { live: true, box: '58 -4 92 150', bare: true })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, coiffure, tenue et couleurs</span></span>${icon('right', 'chev')}</a></section>
+        <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@moi', { box: '0 0 92 150' })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, teint et cheveux</span></span>${icon('right', 'chev')}</a></section>
         ${group('Moi', [accountLink(), part('profil'), link('reglages/preferences', 'sun', 'list', 'Mes préférences', 'Objectifs, rythme, alimentation, rappels'), part('objectifs')])}
         ${group('Mon quotidien', [part('sport'), part('repas'), link('coach/reglage', 'sage', 'target', 'Régler mon coach', 'Profil, cycle, salle ou maison'), link('reglages/pause', 'plum', 'pause', 'Mode pause', pauseSummary())])}
         ${group('L’application', [part('donnees'), part('connexions'), link('aide', 'coral', 'book', 'Mode d’emploi', 'Visite guidée et toutes les fonctions'), part('apropos')])}

@@ -2,33 +2,33 @@
 // Chaque phrase décrit ce que l'app fait vraiment, avec le nom exact des boutons. Une fonction ajoutée, renommée ou
 // retirée se corrige ici ; tests-guide.sh vérifie les adresses et que chaque rubrique du menu est expliquée.
 
-// [id, titre, bulle du compagnon, posture, repère à montrer, points [icône, titre, texte]]
+// [id, titre, bulle du compagnon, repère à montrer, points [icône, titre, texte]]
 export const VISIT = [
-  ['accueil', 'L’accueil, ta journée', 'Commence toujours ici : tout ce qui compte aujourd’hui.', '@salut', 'accueil', [
+  ['accueil', 'L’accueil, ta journée', 'Commence toujours ici : tout ce qui compte aujourd’hui.', 'accueil', [
     ['play', 'Ta séance du jour', 'Touche « Commencer », ou « Changer » si elle ne te va pas.'],
     ['bowl', 'Ton prochain repas', 'Le reste de la journée se déplie juste en dessous.'],
     ['drop', 'Ma journée', 'L’eau, tes habitudes et ton humeur, notées d’un geste.']]],
-  ['sport', 'Sport, pour bouger', 'Chez toi, en salle ou dehors. Tu choisis.', '@allez', 'sport', [
+  ['sport', 'Sport, pour bouger', 'Chez toi, en salle ou dehors. Tu choisis.', 'sport', [
     ['dumbbell', 'Des séances guidées', 'Chaque exercice est montré, avec les temps de repos.'],
     ['route', 'Courir et marcher', 'Un programme progressif, et ton tracé sur la carte.'],
     ['stretch', 'Apprendre', 'Pompes, tractions, souplesse, équilibre : pas à pas.']]],
-  ['nutrition', 'Nutrition, pour bien manger', 'Des repas complets, sans rien interdire.', '@bol', 'nutrition', [
+  ['nutrition', 'Nutrition, pour bien manger', 'Des repas complets, sans rien interdire.', 'nutrition', [
     ['calendar', 'Tes menus de la semaine', 'Un repas ne te plaît pas ? Touche « Changer ».'],
     ['cart', 'Ta liste de courses', 'Elle se fait toute seule, avec un prix estimé.'],
     ['heart', 'J’ai envie de…', 'Écris ton envie, tu reçois la vraie recette.']]],
-  ['progres', 'Progrès, à ton rythme', 'Bien plus que la balance.', '@bravo', 'progres', [
+  ['progres', 'Progrès, à ton rythme', 'Bien plus que la balance.', 'progres', [
     ['calendar', 'Tes bilans', 'La semaine, le mois, tes tendances et tes records.'],
     ['leaf', 'Mon chemin', 'Ton rang et ton bonsaï grandissent avec toi, sans jamais reculer.'],
     ['camera', 'Tes mesures et photos', 'Elles restent sur cet appareil.']]],
-  ['bien-etre', 'Bien-être, pour t’écouter', 'Note ce que tu veux, laisse le reste.', '@zen', 'bien-etre', [
+  ['bien-etre', 'Bien-être, pour t’écouter', 'Note ce que tu veux, laisse le reste.', 'bien-etre', [
     ['heart', 'Comment tu te sens', 'Humeur, énergie, sommeil, courbatures.'],
     ['book', 'Comprendre mon corps', 'Des explications claires, avec leurs sources.'],
     ['leaf', 'Body Wellness', 'Des routines douces de quelques minutes.']]],
-  ['coach', 'Ton coach', 'Une question ? Touche « Coach », à tout moment.', '@allez', 'coach', [
+  ['coach', 'Ton coach', 'Une question ? Touche « Coach », à tout moment.', 'coach', [
     ['chat', 'Pose ta question', 'Par exemple « Que cuisiner ce soir ? » ou « J’ai seulement 10 minutes ».'],
     ['target', 'Un conseil par jour', 'Il tient compte de ce que tu as noté, et tu peux le refuser.'],
     ['lock', 'Tout reste chez toi', 'Il répond sans Internet. Quand il ne comprend pas, il le dit.']]],
-  ['reglages', 'Tes réglages', 'Touche mon visage, en haut à droite.', '@the', 'moi', [
+  ['reglages', 'Tes réglages', 'Touche mon visage, en haut à droite.', 'moi', [
     ['list', 'Mes préférences', 'Objectifs, rythme, alimentation, rappels.'],
     ['pause', 'Mode pause', 'Vacances ou besoin de souffler : rien n’est perdu.'],
     ['download', 'Sauvegarder', 'Fais-le de temps en temps : tes données sont seulement sur cet appareil.']]],
@@ -41,7 +41,7 @@ export const GUIDE = [
     { q: 'Retrouver quelque chose', steps: ['Touche la loupe en haut de l’écran.', 'Écris un mot : une recette, un exercice, un réglage…', 'Touche le résultat pour l’ouvrir.'], to: 'recherche', go: 'Ouvrir la recherche', tip: 'Sur Mac, la touche Commande avec K ouvre aussi la recherche.' },
     { q: 'Mettre TATAKAE sur mon écran d’accueil', steps: ['Sur iPhone ou iPad, ouvre le site dans Safari.', 'Touche Partager, puis « Sur l’écran d’accueil ».', 'Ouvre ensuite l’app depuis son icône.'], tip: 'Une fois installée, elle s’ouvre aussi sans Internet. Les vidéos et les nouvelles cartes ont besoin du réseau.' },
     { q: 'Changer mes réponses du début', steps: ['Ouvre Réglages, puis « Mes préférences ».', 'Touche la ligne à changer.', 'Enregistre : le reste ne bouge pas.'], to: 'reglages/preferences', go: 'Ouvrir mes préférences' },
-    { q: 'Personnaliser mon compagnon', steps: ['Ouvre Réglages, puis « Mon avatar ».', 'Choisis la coiffure, le teint et la tenue.'], to: 'reglages/avatar', go: 'Ouvrir mon avatar' },
+    { q: 'Personnaliser mon compagnon', steps: ['Ouvre Réglages, puis « Mon avatar ».', 'Choisis la fille ou le garçon, puis le teint et la couleur des cheveux.', 'La coiffure et la tenue des démonstrations 3D sont dans « Démonstrations 3D des exercices ».'], to: 'reglages/avatar', go: 'Ouvrir mon avatar' },
   ] },
   { id: 'sport', title: 'Bouger', icon: 'sport', tone: 'coral', items: [
     { q: 'Suivre mon programme', steps: ['Réponds à quelques questions : ton but, ton niveau, tes jours.', 'Ta séance du jour arrive sur l’accueil.', 'Une étape te convient ? Tu décides quand passer à la suivante.'], to: 'programme', go: 'Ouvrir mon programme', more: ['programme/semaine', 'programme/progres', 'programme/nutrition', 'programme/reglages'] },

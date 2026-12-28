@@ -24,10 +24,10 @@ let shown = null;
 export const visit = {
   title: 'Visite guidée', fullscreen: true,
   render([id = ''] = []) {
-    const i = Math.max(0, VISIT.findIndex((x) => x[0] === id)); const [, title, say, pose, at, points] = VISIT[i]; const last = i === VISIT.length - 1; const n = VISIT.length;
+    const i = Math.max(0, VISIT.findIndex((x) => x[0] === id)); const [, title, say, at, points] = VISIT[i]; const last = i === VISIT.length - 1; const n = VISIT.length;
     const from = shown ?? 0; shown = i + 1;
     return `<div class="ob" data-step="visite">
-      <div class="ob-sky">${landscape(dusk)}<div class="ob-fig" aria-hidden="true">${figure(pose, { live: true, box: '52 -12 96 158', bare: true })}</div><p class="ob-say">${say}</p></div>
+      <div class="ob-sky">${landscape(dusk)}<div class="ob-fig" aria-hidden="true">${figure('@moi', { box: '0 0 96 158' })}</div><p class="ob-say">${say}</p></div>
       <div class="ob-side"><div class="ob-top"><div class="ob-prog"><span class="subtle num">Visite guidée · ${i + 1} sur ${n}</span><div class="ob-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${i + 1}" aria-label="Progression"><i style="--from:${from / n};--to:${(i + 1) / n}"></i></div></div>${last ? '' : '<button class="txt-btn" data-a="gdQuit">Passer</button>'}</div>
         <div class="ob-in"><h1 tabindex="-1">${title}</h1>${where(at)}<ul class="gd-pts">${points.map(([ic, t, d]) => `<li><span class="thumb coral">${icon(ic)}</span><span><b>${t}</b><span>${d}</span></span></li>`).join('')}</ul></div>
         <div class="ob-foot">${last ? '<button class="txt-btn ob-skip" data-a="gdAll">Voir le mode d’emploi complet</button>' : ''}<div class="ob-btns">${i ? `<button class="btn secondary ob-prev" data-a="gdGo" data-v="${VISIT[i - 1][0]}" aria-label="Précédent">${icon('left')}<span>Précédent</span></button>` : ''}<button class="btn" ${last ? 'data-a="gdQuit"' : `data-a="gdGo" data-v="${VISIT[i + 1][0]}"`}>${last ? 'C’est compris' : 'Continuer'}</button></div></div></div></div>`;
