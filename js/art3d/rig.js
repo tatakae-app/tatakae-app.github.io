@@ -47,6 +47,12 @@ export function makeRig(bones, joints) {
   return { bones, joints, id, J, L: side('l'), R: side('r'), hip: J('pelvis')[1], k: J('pelvis')[1] / 0.9 };
 }
 
+// Axe de la charnière (coude, genou) : perpendiculaire aux deux segments. Il oriente les deux os et reste valable à toute
+// flexion ; un repère tiré du côté de la flexion s'annule puis s'inverse à 90°. Presque tendu, la charnière de repos h0 sert.
+function hingeOf(u, f, h0) {
+  const c = cross(u, f); const w = Math.max(0, Math.min(1, (len(c) - 0.04) / 0.16)); return off(add(h0.map((v) => v * (1 - w)), c, w / (len(c) || 1)), u);
+}
+
 function twoBone(S, target, pole, l1, l2) {
   const d = sub(target, S); const D = Math.min(len(d), (l1 + l2) * 0.9985); const dir = norm(d);
   const c = Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D))); const p = off(pole, dir);
@@ -78,22 +84,24 @@ export function solve(rig, q) {
     const Cl = id['clavicle_' + s]; const guess = free ? dirU : norm(sub(W(at(flip(a.at))), P[id.spine_03]));
     const loc = rot(tr(chest), guess); const lift = Math.max(0, loc[1] + 0.35) * 17 + (a.shrug || 0); const reach = loc[2] * 9 + (a.pro || 0);
     place('clavicle_' + s, mul3(chest, mul3(axisRot([0, 0, 1], lift * m), axisRot([0, 1, 0], -reach * m))));
-    const Sh = add(P[Cl], rot(R[Cl], sub(B.S, rig.joints[Cl]))); let El; let Wr; let flex;
+    const Sh = add(P[Cl], rot(R[Cl], sub(B.S, rig.joints[Cl]))); let El; let Wr; let h;
     if (free) {
       El = add(Sh, norm(dirU), B.l1); const f = rot(chest, flip(a.f || a.u || [0.06, -1, 0.14])); Wr = add(El, norm(f), B.l2);
-      const c = cross(dirU, f); flex = len(c) > 0.12 ? off(f, norm(dirU)) : off(rot(chest, flip(a.e ? a.e.map((v) => -v) : [-0.15, 0.1, 1])), norm(dirU));
+      const u = norm(dirU); h = hingeOf(u, norm(f), norm(cross(u, rot(chest, flip(a.e ? a.e.map((v) => -v) : [-0.15, 0.1, 1])))));
     } else {
       const pole = a.w ? W(flip(a.e || [0.4, -0.3, -1])) : rot(chest, flip(a.e || [0.4, -0.3, -1]));
-      [El, Wr] = twoBone(Sh, W(at(flip(a.at))), pole, B.l1, B.l2); flex = pole.map((v) => -v);
+      [El, Wr] = twoBone(Sh, W(at(flip(a.at))), pole, B.l1, B.l2); h = norm(cross(pole, sub(Wr, Sh)));
     }
     const ax1 = norm(sub(El, Sh)); const ax2 = norm(sub(Wr, El));
-    place('upperarm_' + s, turn(frame(B.up, B.flexA), frame(ax1, flex)), Sh);
+    place('upperarm_' + s, turn(frame(B.up, B.flexA), frame(ax1, cross(h, ax1))), Sh);
     // Main : paume (p) et doigts (d) ; l'avant-bras absorbe une partie de la rotation, comme le vrai
     const sp = (v) => (a.w || !free ? W(flip(v)) : rot(chest, flip(v)));
     const fin = a.d ? norm(sp(a.d)) : ax2; const palm = off(sp(a.p || [-1, 0, 0.12]), fin);
-    const handR = turn(frame(B.fin, B.palm), frame(fin, palm)); const free2 = turn(frame(B.fo, B.flexF), frame(ax2, flex));
-    // torsion entre l'avant-bras neutre et la main, autour de l'axe de l'avant-bras
-    const v0 = off(rot(free2, B.palm), ax2); const v1 = off(rot(handR, B.palm), ax2); let tw = Math.atan2(dot(cross(v0, v1), ax2), dot(v0, v1)) / RAD; tw = Math.max(-150, Math.min(150, tw));
+    const handR = turn(frame(B.fin, B.palm), frame(fin, palm)); const free2 = turn(frame(B.fo, B.flexF), frame(ax2, cross(h, ax2)));
+    // torsion entre l'avant-bras neutre et la main, autour de l'axe de l'avant-bras ; la main est d'abord redressée dans cet
+    // axe, sinon la mesure s'annule quand le poignet est plié à 90° (pompes)
+    const bw = cross(fin, ax2); const straight = len(bw) > 1e-4 ? axisRot(bw, Math.atan2(len(bw), dot(fin, ax2)) / RAD) : ID;
+    const v0 = off(rot(free2, B.palm), ax2); const v1 = off(rot(straight, palm), ax2); let tw = Math.atan2(dot(cross(v0, v1), ax2), dot(v0, v1)) / RAD; tw = Math.max(-150, Math.min(150, tw));
     place('lowerarm_' + s, mul3(axisRot(ax2, tw * 0.55), free2), El); place('hand_' + s, handR, Wr);
     const g = a.g ?? 0.22; const gAxis = cross(fin, palm);
     for (const f of ['index', 'middle', 'ring', 'pinky']) for (let i = 1; i < 4; i++) place(`${f}_0${i}_${s}`, mul3(axisRot(gAxis, (i === 1 ? 72 : i === 2 ? 172 : 232) * g * (f === 'pinky' ? 1.06 : 1)), handR));
@@ -101,20 +109,21 @@ export function solve(rig, q) {
     out.hands[s] = { pos: Wr, fin, palm, axis: gAxis, grip: add(add(Wr, fin, 0.088 * k), palm, 0.036 * k) };
 
     // ---- Jambe
-    const l = { ...(q.l || {}), ...(s === 'l' ? q.ll : q.lr) }; const Hp = add(P[id.pelvis], rot(hipR, sub(B.H, J('pelvis')))); let Kn; let An; let fx; let footR;
+    const l = { ...(q.l || {}), ...(s === 'l' ? q.ll : q.lr) }; const Hp = add(P[id.pelvis], rot(hipR, sub(B.H, J('pelvis')))); let Kn; let An; let hk; let footR;
     if (l.u) {
       const u = norm(rot(hipR, flip(l.u))); const f = norm(rot(hipR, flip(l.f || l.u))); Kn = add(Hp, u, B.l3); An = add(Kn, f, B.l4);
-      fx = len(cross(u, f)) > 0.08 ? off(f, u) : off(rot(hipR, flip(l.e ? l.e.map((v) => -v) : [0, 0, -1])), u);
-      const shR = turn(frame(B.sh, off([0, 0, -1], B.sh)), frame(f, fx)); footR = mul3(shR, euler([l.t || 0, 0, 0]));
+      hk = hingeOf(u, f, l.e ? norm(cross(u, rot(hipR, flip(l.e.map((v) => -v))))) : rot(hipR, [1, 0, 0]));
+      const shR = turn(frame(B.sh, off([0, 0, -1], B.sh)), frame(f, cross(hk, f))); footR = mul3(shR, euler([l.t || 0, 0, 0]));
     } else {
       const [x, y, z] = l.at || [0.11, 0, 0]; const [pt = 0, yw = 10, ro = 0] = l.t || []; footR = mul3(world, mul3(euler([0, yw * m, ro * m]), axisRot([1, 0, 0], pt)));
       // pivot : l'avant du pied si le talon se lève, le talon si la pointe se lève
       const flat = W(at(flip([x, y, z]))); const base = (v) => add(flat, rot(mul3(world, euler([0, yw * m, 0])), sub(v, [B.A[0], 0, B.A[2]])));
       const pv = pt > 0 ? [B.B[0], 0.012, B.B[2]] : [B.A[0], 0, B.A[2] - 0.045]; An = add(base(pv), rot(footR, sub(B.A, pv)));
-      const e = W(flip(l.e || [Math.sin(yw * RAD) + 0.05, 0.02, Math.cos(yw * RAD)])); [Kn, An] = twoBone(Hp, An, e, B.l3, B.l4); fx = e.map((v) => -v);
+      const e = W(flip(l.e || [Math.sin(yw * RAD) + 0.05, 0.02, Math.cos(yw * RAD)])); [Kn, An] = twoBone(Hp, An, e, B.l3, B.l4); hk = norm(cross(e, sub(An, Hp)));
     }
-    place('thigh_' + s, turn(frame(B.th, off([0, 0, -1], B.th)), frame(sub(Kn, Hp), fx)), Hp);
-    place('calf_' + s, turn(frame(B.sh, off([0, 0, -1], B.sh)), frame(sub(An, Kn), fx)), Kn);
+    const th = norm(sub(Kn, Hp)); const sh = norm(sub(An, Kn));
+    place('thigh_' + s, turn(frame(B.th, off([0, 0, -1], B.th)), frame(th, cross(hk, th))), Hp);
+    place('calf_' + s, turn(frame(B.sh, off([0, 0, -1], B.sh)), frame(sh, cross(hk, sh))), Kn);
     place('foot_' + s, footR, An); const roll = l.at && l.t && l.t[0] > 0 ? l.t[0] : 0;
     place('ball_' + s, roll ? mul3(footR, axisRot([1, 0, 0], -roll * 0.85)) : l.toe ? mul3(footR, axisRot([1, 0, 0], l.toe)) : footR);
     out.feet[s] = { pos: An, knee: Kn, hip: Hp, ball: P[id['ball_' + s]] };
