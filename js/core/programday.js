@@ -126,15 +126,28 @@ export async function createProgram({ a, pace, kg, goalKg, start }) {
   const t = today(); const goal = a.goal === 'move' ? null : a.goal; const old = state.prog || {}; const st = P.stageAt(0, a); const n = state.nutri;
   const past = [...(old.past || []), ...(old.id ? [{ id: old.id, start: old.start, end: t, goal: old.a?.goal, startKg: old.startKg, goalKg: old.goalKg }] : [])];
   await saveProg({ id: uid(), status: 'on', at: Date.now(), start, a, startKg: kg, goalKg: a.goal === 'loss' ? goalKg : null, stage: { n: 0, since: start }, weeks: {}, dismissed: {}, changes: [], past, easeUntil: null, holdAt: null, reached: null, draft: null });
-  if (goal) { const same = n.goal === goal && (n.pace || 10) === (pace || n.pace || 10) && !n.paused; await saveNutri({ goal, ...(pace ? { pace } : {}), activity: a.activity, sport: { mode: 'auto', n: st.n, min: st.min, intensity: 2 }, setAt: n.setAt || t, ...(same && n.phaseAt ? {} : { phaseAt: t, paused: false }) }); }
+  const plan = { activity: a.activity, sport: { mode: 'auto', n: st.n, min: st.min, intensity: 2 }, reviewAt: start }; // un seul rendez-vous : quatre semaines après le départ
+  if (goal) { const same = n.goal === goal && (n.pace || 10) === (pace || n.pace || 10) && !n.paused; await saveNutri({ goal, ...(pace ? { pace } : {}), ...plan, setAt: n.setAt || t, ...(same && n.phaseAt ? {} : { phaseAt: t, paused: false }) }); }
+  else await saveNutri({ ...plan, ...(n.goal && n.goal !== 'keep' && !n.paused ? { paused: true, phaseAt: t } : {}) }); // « bouger » : l'objectif de poids attend, il n'est pas effacé
   if (a.goal === 'loss') await saveProfile({ weightGoalKg: goalKg }); await saveWeeklyGoals({ sessions: st.n }); await syncProgram();
 }
 const log = (kind, why) => [{ date: today(), kind, why }, ...(state.prog.changes || [])].slice(0, 40);
+// Rythme et pause de l'objectif : une seule porte, pour « Mes besoins » comme pour « Mon programme ». Le programme sportif ne change pas.
+const note = async (kind, why, x = {}) => { if (prog()) await saveProg({ ...x, changes: log(kind, why) }); };
+export async function softenGoal(why = '') { const t = today(); const s = softer(state.nutri); await saveNutri({ ...s, softAt: t, phaseAt: t }); await note('soft', why, s.paused ? { holdAt: t } : {}); return s; }
+export async function holdGoal(why = '') { const t = today(); const p = prog(); const s = P.smoothKg(await allMeasurements(), t); await saveNutri({ paused: true, phaseAt: t }); await note('hold', why, { holdAt: t, ...(s && p?.goalKg && s.kg <= p.goalKg + 0.2 ? { reached: t } : {}) }); }
+export async function resumeGoal(why = '', gently = false) { await saveNutri({ paused: false, phaseAt: today(), ...(gently ? { pace: Math.min(10, state.nutri.pace || 10) } : {}) }); await note('resume', why, { holdAt: null }); }
+export const paces = (need) => P.pacesFor({ goal: state.prog.a.goal, profile: state.profile, nutri: state.nutri, kg: need.kg, workouts: need.workouts, today: today(), skip: need.skip, measured: need.measured });
+export async function setPace(pace) { await saveNutri({ pace, paused: false, phaseAt: today() }); await note('pace', '', { holdAt: null }); }
+// L'objectif changé dans « Mes besoins » vaut aussi pour le programme : jamais deux buts différents
+export async function alignGoal(goal, kg = null) {
+  const p = prog(); if (!p || p.a.goal === goal || (p.a.goal === 'move' && goal === 'keep')) return; const g = state.profile.weightGoalKg; const to = goal === 'loss' && g > 0 && kg && g < kg ? g : null;
+  await saveProg({ goalKg: to, holdAt: null, reached: null, ...(to ? { startKg: kg } : {}) }); await changeAnswers({ goal, goalKg: to });
+}
+export async function keepWeight() { await saveNutri({ goal: 'keep', paused: false, phaseAt: today() }); await alignGoal('keep'); }
 export async function applyAct(act, why = '') {
   const p = state.prog; const t = today(); const nut = async (s) => { await saveNutri({ sport: { ...(state.nutri.sport || {}), mode: state.nutri.sport?.mode === 'manual' ? 'manual' : 'auto', n: s.n, min: s.min, intensity: 2 } }); await saveWeeklyGoals({ sessions: s.n }); };
-  if (act.do === 'soft') { const s = softer(state.nutri); await saveNutri({ ...s, softAt: t, phaseAt: t }); await saveProg({ changes: log('soft', why), ...(s.paused ? { holdAt: t } : {}) }); }
-  if (act.do === 'hold') { const ms = await allMeasurements(); const s = P.smoothKg(ms, t); await saveNutri({ paused: true, phaseAt: t }); await saveProg({ holdAt: t, changes: log('hold', why), ...(s && p.goalKg && s.kg <= p.goalKg + 0.2 ? { reached: t } : {}) }); }
-  if (act.do === 'resume') { await saveNutri({ paused: false, pace: Math.min(10, state.nutri.pace || 10), phaseAt: t }); await saveProg({ holdAt: null, changes: log('resume', why) }); }
+  if (act.do === 'soft') return softenGoal(why); if (act.do === 'hold') return holdGoal(why); if (act.do === 'resume') return resumeGoal(why, true);
   if (act.do === 'ease') await rebuild({ easeUntil: addDays(t, 14), changes: log('ease', why) });
   if (act.do === 'up') { const n = (p.stage?.n || 0) + 1; await nut(P.stageAt(n, p.a)); await rebuild({ stage: { n, since: t }, changes: log('up', why) }); }
   if (act.do === 'fit') { const a = { ...p.a, n: Math.min(p.a.n, act.n), min: Math.min(p.a.min, act.min), now: Math.min(p.a.now || 0, act.n) }; await nut(P.stageAt(0, a)); await rebuild({ a, stage: { n: 0, since: t }, changes: log('fit', why) }); }

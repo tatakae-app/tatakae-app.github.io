@@ -11,7 +11,7 @@
 //  · au moins un jour sans séance par semaine ; une séance manquée ne s'ajoute jamais aux suivantes ;
 //  · une seule pesée ne change rien ; un poids stable ne fait jamais baisser les calories ;
 //  · une phase du cycle ne modifie jamais le programme : elle sert seulement à lire une pesée.
-import { assess, expenditure, activityKcal, floorOf } from './energy.js';
+import { assess, expenditure, activityKcal, floorOf, paceName } from './energy.js';
 import { addDays, diffDays, weekStart } from './dates.js';
 
 export const TYPES = {
@@ -97,9 +97,10 @@ export const kgAt = (sim, w) => { const p = sim.points; return (p[Math.min(p.len
 // ---------- But réaliste ? ----------
 const r1 = (n) => Math.round(n * 10) / 10; const half = (n) => Math.ceil(n * 2) / 2;
 export const lowestKg = (cm) => half(20 * (cm / 100) ** 2); // IMC 20 : en dessous, l'app ne propose pas de déficit
-export function checkGoal({ profile: p, goal, kg, goalKg, flags = [] }) {
+// feel : dernier ressenti (readFeel). « stop » = rapport tendu à l'alimentation : pas d'objectif de poids, donc pas de déficit.
+export function checkGoal({ profile: p, goal, kg, goalKg, flags = [], feel = 'none' }) {
   if (flags.includes('pregnant')) return { ok: false, stop: true, title: 'Pas de programme pendant une grossesse ou un allaitement', text: 'Tes besoins et les exercices adaptés se décident avec ta sage-femme ou ton médecin. L’app ne propose pas de programme à leur place.' };
-  const minor = p.age && Number(p.age) < 18; const ed = flags.includes('ed');
+  const minor = p.age && Number(p.age) < 18; const ed = flags.includes('ed') || feel === 'stop';
   if (goal === 'loss' && (ed || minor)) return { ok: false, alt: 'move', title: minor ? 'Avant 18 ans, pas d’objectif de poids' : 'On laisse la balance de côté', text: minor ? 'Le corps est encore en croissance. Je te propose un programme pour bouger et te sentir bien. Pour le poids, parles-en à un médecin.' : 'Avec une relation difficile à l’alimentation, viser un poids peut faire plus de mal que de bien. Je te propose un programme de mouvement, sans chiffres. Un professionnel de santé peut t’accompagner pour le reste.' };
   if (goal === 'loss' && flags.includes('condition')) return { ok: false, alt: 'keep', title: 'Un avis médical d’abord', text: 'Avec une maladie ou un traitement suivi, l’app ne calcule pas de déficit. Je te propose un programme de mouvement et une alimentation à l’équilibre, à montrer à ton médecin.' };
   if (goal === 'loss' && Number(p.age) >= 70) return { ok: false, alt: 'keep', title: 'Garder du muscle d’abord', text: 'Après 70 ans, perdre du poids sans suivi peut coûter du muscle. Je te propose de bouger et de bien manger, et d’en parler à ton médecin.' };
@@ -112,7 +113,7 @@ export function checkGoal({ profile: p, goal, kg, goalKg, flags = [] }) {
 
 // ---------- Scénarios ----------
 // a : { goal, goalKg, n, min, now, walk, exp, likes, sleep (heures), stress 1-5, activity, runs }
-const NAMES = { loss: { 5: ['Tout en douceur', 'Presque rien à changer d’un coup. Le plus facile à tenir, le plus long.'], 10: ['Équilibré', 'Un déficit doux, assez d’énergie pour bien t’entraîner.'], 15: ['Soutenu', 'Le maximum que l’app propose. Plus rapide, mais plus de faim possible et moins de marge les semaines difficiles.'] }, gain: { 5: ['Régulier', 'Un léger surplus, pour limiter la prise de gras.'], 10: ['Plus soutenu', 'Plus d’énergie pour progresser, avec un peu plus de gras pris au passage.'] } };
+const TEXT = { loss: { 5: 'Presque rien à changer d’un coup. Le plus facile à tenir, le plus long.', 10: 'Un petit écart, avec assez d’énergie pour bien t’entraîner.', 15: 'Le maximum que l’app propose. Plus rapide, mais plus de faim possible et moins de marge les semaines difficiles.' }, gain: { 5: 'Un léger surplus, pour limiter la prise de gras.', 10: 'Plus d’énergie pour progresser, avec un peu plus de gras pris au passage.' } };
 export function recommendPace({ bmi, sleep, stress, signs = false, goal }) {
   if (goal !== 'loss') return { pace: goal === 'gain' ? 5 : 10, why: [] };
   if (signs || (sleep && sleep < 6) || stress >= 5) return { pace: 5, why: [signs ? 'tu as noté de la fatigue ou une faim qui dure' : sleep < 6 ? 'tes nuits sont courtes' : 'ton stress est élevé en ce moment'] };
@@ -120,20 +121,47 @@ export function recommendPace({ bmi, sleep, stress, signs = false, goal }) {
   return { pace: 10, why: [bmi < 27 ? 'à ton poids, un déficit doux protège mieux le muscle' : 'il laisse de la place aux semaines chargées'] };
 }
 export const typesAt = (a, k) => { const s = stageAt(k, a); return [...mix(s.n, a), ...Array(a.runs || 0).fill('run')]; };
-export function scenarios({ profile: p, kg, a, flags = [], today, signs = false }) {
+// workouts, skip : les mêmes séances notées et jours de pause que needsNow(). La proposition donne ainsi le chiffre
+// que « Mes besoins » affichera juste après la création, et le sport n'est compté qu'une fois : noté, ou prévu.
+export function scenarios({ profile: p, kg, a, flags = [], today, signs = false, workouts = [], skip }) {
   const base = { sex: p.sex, age: Number(p.age), heightCm: Number(p.heightCm), kg, activity: a.activity || 1.4 }; const bmi = kg / (p.heightCm / 100) ** 2; const rec = recommendPace({ bmi, sleep: a.sleep, stress: a.stress, signs, goal: a.goal });
-  const est = (pace, x) => assess({ profile: p, nutri: { goal: a.goal === 'move' ? 'keep' : a.goal, pace, activity: base.activity, flags, sport: { mode: 'manual', ...sportOf(x, 0) } }, kg, workouts: [], today });
-  if (a.goal === 'loss') return [5, 10, 15].map((pace) => {
+  const est = (pace, x) => assess({ profile: p, nutri: { goal: a.goal === 'move' ? 'keep' : a.goal, pace, activity: base.activity, flags, sport: { mode: 'auto', ...sportOf(x, 0) } }, kg, workouts, today, skip });
+  if (a.goal === 'loss') { const all = [5, 10, 15].map((pace) => {
     const x = pace === 5 && a.n > 2 ? { ...a, n: a.n - 1 } : a; const sportAt = (w, k) => { const s = stageAt(Math.floor(w / 4), x); return sportPerDay(typesAt(x, s.k), s.min, k); };
     const fast = simulate({ ...base, goalKg: a.goalKg, pace, sportAt }); const slow = simulate({ ...base, goalKg: a.goalKg, pace, sportAt, adherence: 0.65 }); const need = est(pace, x);
-    return { id: `p${pace}`, pace, n: x.n, min: x.min, name: NAMES.loss[pace][0], text: NAMES.loss[pace][1], fast, slow, need, reco: rec.pace === pace, why: rec.pace === pace ? rec.why : [] };
-  });
+    return { id: `p${pace}`, pace, n: x.n, min: x.min, name: paceName('loss', pace), text: TEXT.loss[pace], fast, slow, need };
+    });
+    // Seulement ce qui convient : pas de rythme sans marge, ni deux rythmes ramenés au même repère par le plancher
+    const fit = all.filter((s) => s.need.status !== 'ok' || s.need.goal === 'loss' || !s.need.notes.includes('nomargin')); const l = fit.filter((s, i) => !i || !s.need.target || !fit[i - 1].need.target || s.need.target.lo !== fit[i - 1].need.target.lo || s.need.target.hi !== fit[i - 1].need.target.hi);
+    if (!l.length) return [{ ...all[0], tight: true, reco: true, why: [] }]; const best = l.filter((s) => s.pace <= rec.pace).at(-1) || l[0];
+    return l.map((s) => ({ ...s, reco: s === best, why: s === best ? (best.pace === rec.pace ? rec.why : ['au-delà, le repère resterait le même : il ne descend pas plus bas']) : [] })); }
   const two = a.goal === 'gain' ? [5, 10] : [0, 1];
   return two.map((v) => { const less = a.goal !== 'gain' && v === 0 && a.n > 2; const x = less ? { ...a, n: a.n - 1 } : a; const pace = a.goal === 'gain' ? v : null; const reco = a.goal === 'gain' ? v === 5 : v === 1;
-    return { id: `s${v}`, pace, n: x.n, min: x.min, name: a.goal === 'gain' ? NAMES.gain[v][0] : v ? 'Régulier' : 'Tranquille', text: a.goal === 'gain' ? NAMES.gain[v][1] : v ? 'Le rythme que tu as choisi, atteint pas à pas.' : 'Une séance de moins, pour les périodes chargées.', need: est(pace || 10, x), reco, why: [] }; })
+    return { id: `s${v}`, pace, n: x.n, min: x.min, name: a.goal === 'gain' ? paceName('gain', v) : v ? 'Régulier' : 'Tranquille', text: a.goal === 'gain' ? TEXT.gain[v] : v ? 'Le rythme que tu as choisi, atteint pas à pas.' : 'Une séance de moins, pour les périodes chargées.', need: est(pace || 10, x), reco, why: [] }; })
     .filter((s, i, l) => i === 0 || s.n !== l[0].n || s.pace !== l[0].pace);
 }
+// Les rythmes possibles à partir du besoin actuel : même calcul que needsNow(), seul le rythme change
+export function pacesFor({ goal, profile, nutri, kg, workouts, today, skip, measured }) {
+  const l = (goal === 'gain' ? [5, 10] : [5, 10, 15]).map((pace) => ({ pace, name: paceName(goal, pace), text: TEXT[goal][pace], need: assess({ profile, nutri: { ...nutri, goal, pace, paused: false }, kg, workouts, today, skip, measured }) })).filter((x) => x.need.goal === goal);
+  return l.filter((x, i) => !i || x.pace === nutri.pace || x.need.target?.lo !== l[i - 1].need.target?.lo || x.need.target?.hi !== l[i - 1].need.target?.hi);
+}
 export const sportOf = (a, k) => { const s = stageAt(k, a); return { n: s.n, min: s.min, intensity: 2 }; };
+
+// ---------- Horizon de suivi ----------
+// Il place les bilans et les étapes. Ce n'est ni une échéance ni une promesse de poids.
+export const HORIZONS = [[3, '3 mois'], [6, '6 mois'], [12, '12 mois'], [0, 'Sans durée']]; const FAST = 0.8; // % du poids par semaine, même seuil que weightTrend()
+export const weeksIn = (months) => Math.round(months * 4.345);
+export const EVERY = 28; // un point toutes les quatre semaines, comme review() de energy.js
+export function checkups(start, months) {
+  const n = Math.floor((weeksIn(months || 3) * 7) / EVERY); return Array.from({ length: n }, (_, i) => ({ n: i + 1, date: addDays(start, (i + 1) * EVERY), big: (i + 1) % 3 === 0 || (!!months && i + 1 === n) }));
+}
+// Le but tient-il dans l'horizon ? fits : possible si tout va bien ; long : il faut plus de temps ; rush : il faudrait perdre trop vite.
+export function checkHorizon({ months, kg, goalKg, fast, slow }) {
+  if (!months || !fast || !(goalKg < kg)) return null; const w = weeksIn(months); const pct = ((kg - goalKg) / w / kg) * 100;
+  const a = kgAt(fast, w); const b = kgAt(slow, w); const state = fast.reached && fast.weeks <= w ? 'fits' : pct > FAST ? 'rush' : 'long';
+  const mid = Math.max(goalKg, Math.ceil(((a + b) / 2) * 2) / 2); const longer = state === 'fits' || !fast.reached ? null : HORIZONS.map(([m]) => m).find((m) => m > months && fast.weeks <= weeksIn(m)) ?? 0;
+  return { state, months, perWeek: (kg - goalKg) / w, pct, range: [Math.min(a, b), Math.max(a, b)], mid: state !== 'fits' && kg - mid >= 1 && mid > goalKg ? mid : null, longer };
+}
 
 // ---------- Étapes de poids ----------
 const DO = ['Avoir tes jours de sport bien installés.', 'Marcher 30 minutes d’un bon pas sans t’arrêter.', 'Faire tous tes exercices avec une technique sûre.', 'Tenir une semaine chargée sans tout lâcher.', 'Progresser en force ou en endurance sur trois exercices.', 'Garder ton rythme sans avoir à y penser.'];

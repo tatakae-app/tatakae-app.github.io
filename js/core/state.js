@@ -187,8 +187,8 @@ export const deletePhoto = (id) => db.del('photos', id);
 // Poids actuel : la dernière pesée, sinon le poids de départ du profil
 export const currentKg = (ms, p = state.profile) => { const l = ms.filter((m) => m.weight != null && m.weight !== '').pop(); return l ? { kg: Number(l.weight), date: l.date } : { kg: p.weightKg, date: p.weightStartDate || null }; };
 export async function needsNow() {
-  const [ms, workouts] = await Promise.all([allMeasurements(), allWorkouts()]); const w = currentKg(ms);
-  return { ...assess({ profile: state.profile, nutri: state.nutri, kg: w.kg, workouts, today: today(), skip: (d) => anyPaused(['seances', 'activite'], d), measured: state.prog.status === 'on' && diffDays(state.prog.start, today()) >= 14 }), held: paused('besoins'), kg: w.kg, kgDate: w.date, ms, workouts };
+  const [ms, workouts] = await Promise.all([allMeasurements(), allWorkouts()]); const w = currentKg(ms); const skip = (d) => anyPaused(['seances', 'activite'], d); const measured = state.prog.status === 'on' && diffDays(state.prog.start, today()) >= 14;
+  return { ...assess({ profile: state.profile, nutri: state.nutri, kg: w.kg, workouts, today: today(), skip, measured }), skip, measured, held: paused('besoins'), kg: w.kg, kgDate: w.date, ms, workouts };
 }
 // Chiffres affichés partout, sauf si la personne les masque ou si sa situation l'impose
 // (relation difficile à l'alimentation, grossesse, moins de 18 ans : règles de js/core/energy.js)

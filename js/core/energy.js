@@ -9,6 +9,7 @@
 //    relation à l'alimentation est difficile ;
 //  · pas de déficit, même léger (« composition » comprise), si l'IMC est sous 20, dès 70 ans, avec une maladie suivie
 //    ou quand l'objectif est en pause ;
+//  · avec une maladie ou un traitement suivi, aucun apport chiffré : la dépense seulement ;
 //  · déficit de 15 % et 500 kcal au plus, jamais sous le métabolisme de base ni sous FLOOR ;
 //  · le déficit n'augmente jamais tout seul, surtout pas quand la perte ralentit.
 // Source, public, limites et cas d'exclusion de chaque règle : docs/regles-nutrition.md.
@@ -22,9 +23,12 @@ export const GOALS = {
   recomp: { label: 'Améliorer ma composition', sub: 'Plus de muscle, un peu moins de gras, poids proche' },
 };
 export const PACES = {
-  loss: [[5, 'Très doux'], [10, 'Doux'], [15, 'Modéré']],
-  gain: [[5, 'Doux'], [10, 'Modéré']],
+  loss: [[5, 'Très doux'], [10, 'Doux'], [15, 'Équilibré']],
+  gain: [[5, 'Doux'], [10, 'Équilibré']],
 };
+// Pas de rythme « Soutenu » : aucun professionnel n'a validé de règle au-delà de 15 % et 500 kcal. Ne pas l'ajouter sans cela.
+// Mêmes noms partout (Mes besoins, Mon programme).
+export const paceName = (goal, pace) => PACES[goal]?.find(([v]) => v === pace)?.[1] || '';
 export const ACTIVITY = [
   { v: 1.4, l: 'Surtout assis', s: 'Bureau, cours, peu de trajets à pied' },
   { v: 1.5, l: 'Assis, avec de la marche', s: 'Trajets à pied, courses, escaliers' },
@@ -112,7 +116,7 @@ export function assess({ profile: p, nutri: n, kg, workouts, today, skip, measur
   const e = expenditure({ sex: p.sex, age: Number(p.age), heightCm: Number(p.heightCm), kg: Number(kg), activity: n.activity || 1.4, sport });
   const bmi = bmiOf(kg, p.heightCm); const T = e.total; const floor = floorOf(p.sex, e.bmr);
   let goal = n.goal; const notes = [];
-  if (n.paused && (goal === 'loss' || goal === 'recomp')) { goal = 'keep'; notes.push('paused'); }
+  if (n.paused && goal !== 'keep') { goal = 'keep'; notes.push('paused'); }
   if (flags.includes('condition') && goal !== 'keep') { goal = 'keep'; notes.push('condition'); }
   if (goal === 'loss' || goal === 'recomp') {
     if (bmi < 20) { goal = 'keep'; notes.push('lowbmi'); } else if (Number(p.age) >= 70) { goal = 'keep'; notes.push('older'); }
@@ -130,8 +134,16 @@ export function assess({ profile: p, nutri: n, kg, workouts, today, skip, measur
   // Protéines rapportées à un poids de référence au-delà d'un IMC de 27, pour ne pas les surestimer
   const ref = Math.min(kg, 27 * (p.heightCm / 100) ** 2); const f = { loss: [1.2, 1.6], keep: [0.9, 1.3], gain: [1.4, 1.8], recomp: [1.4, 1.8] }[goal]; if (Number(p.age) >= 65) f[0] = Math.max(1, f[0]); // Anses : environ 1 g/kg après 65 ans
   const r5 = (x) => Math.round(x / 5) * 5; const mid = (lo + hi) / 2;
-  const target = { lo, hi, prot: flags.includes('condition') ? null : f.map((x) => r5(x * ref)), fat: [0.35, 0.4].map((x) => r5((mid * x) / 9)), carb: [0.4, 0.5].map((x) => r5((mid * x) / 4)), fib: [25, 30] };
-  return { status: 'ok', goal, wanted: n.goal, pace, e, target, notes, sport: { ...log, auto }, bmi };
+  const target = { lo, hi, prot: f.map((x) => r5(x * ref)), fat: [0.35, 0.4].map((x) => r5((mid * x) / 9)), carb: [0.4, 0.5].map((x) => r5((mid * x) / 4)), fib: [25, 30] };
+  // Maladie ou traitement suivi : la dépense s'estime, mais l'apport se décide avec un professionnel. Aucun chiffre proposé.
+  return { status: 'ok', goal, wanted: n.goal, pace, e, target: flags.includes('condition') ? null : target, notes, sport: { ...log, auto }, bmi };
+}
+
+// Écart moyen entre la dépense et les apports proposés : { kcal, pct }, positif pour un déficit. null sans apport ni écart voulu.
+export function gapOf(need) {
+  if (need?.status !== 'ok' || !need.target || !['loss', 'recomp', 'gain'].includes(need.goal)) return null;
+  const gap = need.e.total - (need.target.lo + need.target.hi) / 2; const pct = Math.round((gap / need.e.total) * 100);
+  return { kcal: Math.round(gap / 10) * 10, pct: need.goal === 'loss' ? Math.min(need.pace, pct) : pct }; // la fourchette est arrondie à 50 kcal : l'arrondi ne doit pas dépasser le rythme choisi
 }
 
 // ---------- Ressenti et réévaluation ----------

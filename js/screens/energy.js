@@ -6,12 +6,14 @@ import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
 import { esc, toast, openSheet, fmtNum, switchInput } from '../core/ui.js';
 import { splitBar } from '../core/charts.js';
-import { GOALS, PACES, ACTIVITY, FLAGS, FEELS, WINDOW, readFeel, softer, weightTrend, review } from '../core/energy.js';
+import { GOALS, PACES, ACTIVITY, FLAGS, FEELS, WINDOW, readFeel, weightTrend, review, gapOf, paceName } from '../core/energy.js';
+import { softenGoal, holdGoal, resumeGoal, alignGoal } from '../core/programday.js';
 import { pauseNote } from './pause.js';
 import { app } from '../app.js';
 
 let editing = false;
 const n0 = (n) => Math.round(n).toLocaleString('fr-FR');
+const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const n50 = (n) => (Math.round(n / 50) * 50).toLocaleString('fr-FR');
 const val = (id) => { const n = Number(String(document.getElementById(id)?.value ?? '').trim().replace(',', '.')); return document.getElementById(id)?.value.trim() && Number.isFinite(n) ? n : null; };
 const picked = (name) => document.querySelector(`[name="${name}"]:checked`)?.value;
@@ -30,7 +32,7 @@ function formView(need) {
       <div style="margin-top:var(--sp-4)"><p class="hint" style="margin-bottom:var(--sp-3)">Une semaine habituelle. Avec le premier choix, ces chiffres servent tant qu’il n’y a pas assez de séances notées.</p><div class="input-row">${f('n-sn', 'Séances', n.sport?.n ?? p.sessionsPerWeek ?? 2, 'par semaine')}${f('n-smin', 'Durée', n.sport?.min ?? 40, 'min')}</div>
       <div class="label" style="margin-bottom:var(--sp-2)">Intensité</div>${radios('n-int', [[1, 'Douce', 'Je peux parler sans effort'], [2, 'Modérée', 'Je peux parler, le souffle un peu court'], [3, 'Soutenue', 'Quelques mots seulement']], n.sport?.intensity || 2)}</div>`)}</div><div>
     ${sec('Ton objectif', `${radios('n-goal', Object.entries(GOALS).map(([k, g]) => [k, g.label, g.sub]), goal)}
-      ${Object.entries(PACES).map(([k, ps]) => `<div data-pace="${k}" ${goal === k ? '' : 'hidden'} style="margin-top:var(--sp-4)"><div class="label" style="margin-bottom:var(--sp-2)">Rythme</div>${radios(`n-pace-${k}`, ps.map(([v, l]) => [v, l, `Environ ${v} % ${k === 'loss' ? 'sous' : 'au-dessus de'} ta dépense`]), n.goal === k && n.pace ? n.pace : k === 'loss' ? 10 : 5)}${k === 'loss' ? '<p class="hint" style="margin-top:var(--sp-2)">Je ne propose pas plus. Un déficit plus fort fatigue, fait perdre du muscle et tient rarement dans la durée.</p>' : ''}</div>`).join('')}`)}
+      ${Object.entries(PACES).map(([k, ps]) => `<div data-pace="${k}" ${goal === k ? '' : 'hidden'} style="margin-top:var(--sp-4)"><div class="label" style="margin-bottom:var(--sp-2)">Rythme</div>${radios(`n-pace-${k}`, ps.map(([v, l]) => [v, l, `Environ ${v} % ${k === 'loss' ? 'sous' : 'au-dessus de'} ta dépense`]), n.goal === k && n.pace ? n.pace : k === 'loss' ? 10 : 5)}${k === 'loss' ? '<p class="hint" style="margin-top:var(--sp-2)">Je ne propose pas plus. Un déficit plus fort fatigue, fait perdre du muscle et tient rarement dans la durée. Il demanderait l’accord et le suivi d’un professionnel.</p>' : ''}</div>`).join('')}`)}
     ${sec('À savoir avant de calculer', `<p class="muted">Coche ce qui te concerne : l’app s’adapte, et s’arrête de chiffrer quand un professionnel est mieux placé.</p><div class="opts">${FLAGS.map(([k, l]) => `<label class="opt"><input type="checkbox" name="n-flag" value="${k}" ${(n.flags || []).includes(k) ? 'checked' : ''}><span><b>${l}</b></span></label>`).join('')}</div>`)}
     <section class="sec"><button class="btn block" data-a="nSave">Voir mon estimation</button>${editing ? '<button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="nCancel">Annuler</button>' : ''}</section></div></div>`);
 }
@@ -42,13 +44,23 @@ const WHY = {
 };
 const NOTES = {
   paused: 'Ton objectif est en pause : le repère correspond au maintien.',
-  condition: 'Avec une maladie ou un traitement, je reste sur le maintien. Un objectif de poids et les quantités de protéines se décident avec ton médecin ou un diététicien.',
+  condition: 'Avec une maladie ou un traitement, je ne propose pas de quantité à manger. L’objectif et les apports se décident avec ton médecin ou un diététicien. L’estimation de ta dépense reste là, pour en parler.',
   lowbmi: 'Au vu de ta taille et de ton poids, perdre du poids n’est pas conseillé. Le repère proposé est le maintien. Si perdre te semble important, parles-en à un médecin.',
   older: 'À partir de 70 ans, perdre du poids peut coûter du muscle. Je propose le maintien ; un médecin peut en discuter avec toi.',
   underweight: 'Ton poids semble bas pour ta taille. Ce n’est pas un diagnostic, mais un avis médical est utile.',
   floor: 'Le bas de la fourchette est limité pour ne pas descendre trop bas, quel que soit le rythme choisi.',
   nomargin: 'Ta dépense estimée laisse trop peu de marge pour un déficit raisonnable. Manger moins ne serait pas une bonne idée : bouger un peu plus et garder du muscle le sont davantage.',
 };
+// Les estimations et ce qui les distingue. Partagé avec « Mon programme » : mêmes chiffres, mêmes mots.
+const gapText = (need) => { const g = gapOf(need); return !g || Math.abs(g.kcal) < 20 ? null : g.kcal > 0 ? ['Déficit proposé', `env. ${n0(g.kcal)} kcal`, `Environ ${g.pct} % sous ta dépense`] : ['Surplus proposé', `env. ${n0(-g.kcal)} kcal`, `Environ ${-g.pct} % au-dessus de ta dépense`]; };
+export const bmrText = (need) => `env. ${n50(need.e.bmr)} kcal`;
+export const spendText = (need) => `${n0(need.e.lo)} à ${n0(need.e.hi)} kcal`;
+export const eatText = (need) => (need.target ? `${n0(need.target.lo)} à ${n0(need.target.hi)} kcal` : '');
+export function energyRows(need, { planned = false } = {}) {
+  const e = need.e; const g = gapText(need); const row = (l, s, v) => `<div><span>${l}<small class="subtle">${s}</small></span><b class="num">${v}</b></div>`;
+  return `<div class="kv en-kv">${row('Métabolisme de base', 'Ton corps au repos complet', bmrText(need))}${row('Tes journées', 'Trajets, travail, maison, digestion', `+ ${n50(e.daily)} kcal`)}${row('Ton activité physique', need.sport.auto ? `Moyenne de ${need.sport.count} séances notées` : planned ? 'Les séances prévues au départ, en moyenne par jour' : 'D’après la semaine indiquée', e.sport < 25 ? 'moins de 50 kcal' : `+ ${n50(e.sport)} kcal`)}${row('Dépense totale', 'Par jour, c’est aussi ton maintien', spendText(need))}${need.target ? row('Apports proposés', 'Tous repas compris, en moyenne', eatText(need)) : ''}${g ? row(g[0], g[2], g[1]) : ''}</div>`;
+}
+export const energyWords = () => explain('Quelle différence entre ces chiffres ?', '<p><b>Le métabolisme de base</b> est ce que ton corps dépense sans bouger, juste pour vivre. Ce n’est pas ce que tu dois manger : tes besoins sont plus élevés.</p><p><b>La dépense totale</b> y ajoute tes journées et ton activité. Manger à cette hauteur garde ton poids stable.</p><p><b>Les apports proposés</b> partent de la dépense totale, avec un écart modéré si ton objectif le demande. Ton activité est déjà comptée : rien à ajouter ni à retirer après une séance.</p><p>Ces estimations sont imparfaites : deux personnes identiques sur le papier peuvent dépenser 10 % de plus ou de moins.</p>');
 const explain = (t, b) => `<details class="fold"><summary>${t}${icon('right', 'chev')}</summary><div>${b}</div></details>`;
 
 function trendNote(need) {
@@ -84,7 +96,7 @@ export async function needsView() {
   if (!on) return page(banner({ tone: 'peach', back: 'nutrition', title: 'Mes besoins' }), `<div class="split"><div>${sec('Chiffres masqués', `<p class="muted">Ton objectif reste enregistré : ${GOALS[need.goal].label.toLowerCase()}. Les repères visuels et ta faim suffisent très bien.</p>${need.notes.includes('paused') ? `<p class="hint">${NOTES.paused}</p>` : ''}${toggle}${(n.feel || []).at(-1)?.food === 2 ? SUPPORT : ''}`, { link: edit })}</div><div>${reviewBlock(need)}</div></div>`);
   const under = need.goal === 'loss' ? 'Un peu sous ta dépense' : need.goal === 'gain' ? 'Un peu au-dessus de ta dépense' : need.goal === 'recomp' ? 'Proche de ta dépense, avec plus de protéines' : 'À hauteur de ta dépense';
   return page(banner({ tone: 'peach', back: 'nutrition', title: 'Mes besoins', sub: 'Des ordres de grandeur pour t’orienter, jamais une note à atteindre.' }), `${pauseNote(['besoins'], 'Ces repères sont là pour information, rien à suivre en ce moment.')}<div class="split"><div>
-    ${sec(same ? GOALS[need.goal].label : `${GOALS[need.goal].label} pour l’instant`, `<div class="need"><b class="num">${n0(t.lo)} à ${n0(t.hi)}</b><span>kcal par jour, en moyenne</span></div><p class="muted">${under}. Vise l’ensemble de la semaine : une journée au-dessus ou en dessous ne change rien.</p>
+    ${sec(same ? GOALS[need.goal].label : `${GOALS[need.goal].label} pour l’instant`, `${t ? `<div class="need"><b class="num">${n0(t.lo)} à ${n0(t.hi)}</b><span>kcal par jour, en moyenne</span></div><p class="muted">${under}.${gapText(need) ? ` ${gapText(need)[0]} : ${gapText(need)[1]}, soit ${low(gapText(need)[2])}${need.goal === 'loss' ? `, au rythme « ${low(paceName('loss', need.pace))} »` : ''}.` : ''} Vise l’ensemble de la semaine : une journée au-dessus ou en dessous ne change rien.</p>` : ''}
       ${need.notes.map((k) => `<p class="note" style="margin-top:var(--sp-3)"><span>${NOTES[k]}</span></p>`).join('')}
       ${n.paused ? '<button class="btn secondary" style="margin-top:var(--sp-3)" data-a="nResume">Reprendre mon objectif</button>' : ''}`, { link: edit })}
     ${sec('Ce que tu dépenses', `<p style="margin-bottom:var(--sp-4)">Entre <b class="num">${n0(e.lo)}</b> et <b class="num">${n0(e.hi)} kcal</b> par jour. C’est aussi ton niveau de maintien.</p>${splitBar([
@@ -92,12 +104,12 @@ export async function needsView() {
       { v: e.daily, c: 'var(--butter)', l: 'Tes journées', s: 'Marcher, digérer, rester debout', t: `env. ${n50(e.daily)}` },
       { v: e.sport, c: 'var(--sage)', l: 'Tes entraînements', s: need.sport.auto ? `Moyenne de ${need.sport.count} séances notées sur ${WINDOW} jours` : 'D’après la semaine habituelle indiquée', t: e.sport < 25 ? 'moins de 50' : `env. ${n50(e.sport)}` }], ' kcal')}
       <p class="hint" style="margin-top:var(--sp-3)">Le sport est déjà compté dans ton repère : rien à « brûler » ni à ajouter après une séance.</p>`)}
-    ${sec('Comprendre', `<div>${explain('Trois chiffres à ne pas confondre', '<p><b>Le métabolisme de base</b>, c’est ce que ton corps dépense au repos complet, juste pour vivre.</p><p><b>La dépense quotidienne</b> ajoute tes mouvements, la digestion et le sport.</p><p><b>Les calories consommées</b>, c’est ce que tu manges. À peu près égales à la dépense, elles maintiennent ton poids.</p>')}
+    ${sec('Comprendre', `<div>${explain('Trois chiffres à ne pas confondre', '<p><b>Le métabolisme de base</b>, c’est ce que ton corps dépense au repos complet, juste pour vivre. Ce n’est pas la quantité à manger : tes besoins sont plus élevés.</p><p><b>La dépense quotidienne</b> ajoute tes mouvements, la digestion et le sport.</p><p><b>Les calories consommées</b>, c’est ce que tu manges. À peu près égales à la dépense, elles maintiennent ton poids.</p>')}
       ${explain('Pourquoi un déficit fait perdre du poids', '<p>Quand tu manges un peu moins que ta dépense, ton corps puise le reste dans ses réserves. Pas besoin que ce soit chaque jour : c’est la moyenne sur plusieurs semaines qui compte.</p>')}
       ${explain('Pourquoi un déficit modéré', '<p>Manger beaucoup trop peu fatigue, augmente la faim, abîme la récupération et fait perdre du muscle. Un petit déficit se supporte, donc il dure.</p><p>Ton repère ne baissera jamais tout seul, même si ton poids stagne.</p>')}
       ${explain('Pourquoi le poids ne dit pas tout', '<p>Tu peux gagner du muscle et perdre du gras à poids égal. Tes vêtements, ta force, ton souffle, ton énergie et ton sommeil racontent aussi tes progrès.</p>')}</div>`)}</div>
   <div>${reviewBlock(need)}
-    ${sec('Repères pour l’assiette', `${[['Protéines', t.prot, 'Pour les muscles et la satiété'], ['Glucides', t.carb, 'L’énergie, surtout les jours de sport'], ['Lipides', t.fat, 'Indispensables aux hormones'], ['Fibres', t.fib, 'Légumes, fruits, légumineuses, céréales complètes']].filter((x) => x[1]).map(([l, r, s]) => `<div class="line"><span class="grow"><span class="nm">${l}</span><br><span class="subtle">${s}</span></span><b class="num">${r[0]} à ${r[1]} g</b></div>`).join('')}<p class="hint" style="margin-top:var(--sp-3)">Par jour, à peu près. Commence par les fruits, les légumes et une source de protéines à chaque repas : le reste suit souvent.</p>`)}
+    ${!t ? '' : sec('Repères pour l’assiette', `${[['Protéines', t.prot, 'Pour les muscles et la satiété'], ['Glucides', t.carb, 'L’énergie, surtout les jours de sport'], ['Lipides', t.fat, 'Indispensables aux hormones'], ['Fibres', t.fib, 'Légumes, fruits, légumineuses, céréales complètes']].filter((x) => x[1]).map(([l, r, s]) => `<div class="line"><span class="grow"><span class="nm">${l}</span><br><span class="subtle">${s}</span></span><b class="num">${r[0]} à ${r[1]} g</b></div>`).join('')}<p class="hint" style="margin-top:var(--sp-3)">Par jour, à peu près. Commence par les fruits, les légumes et une source de protéines à chaque repas : le reste suit souvent.</p>`)}
     ${sec('Au quotidien', `<div class="list"><a class="list-item" href="#/nutrition/journal"><span class="thumb sky">${icon('list')}</span><span class="grow"><span class="nm">Mon journal</span><br><span class="subtle">Facultatif</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/nutrition/portions"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Mes portions</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/progres/tendances"><span class="thumb sage">${icon('progress')}</span><span class="grow"><span class="nm">Mes tendances</span><br><span class="subtle">Énergie, force, sommeil, vêtements…</span></span>${icon('right', 'chev')}</a></div><div style="margin-top:var(--sp-4)">${toggle}</div>`)}
     ${limits}</div></div>`);
 }
@@ -121,7 +133,7 @@ function reviewSheet(goal) {
     soft: async () => { await soften(); sheet.close(); }, end: () => sheet.close(),
   } });
 }
-async function soften() { const s = softer(state.nutri); await saveNutri({ ...s, softAt: today(), phaseAt: today() }); toast(s.paused ? 'Tu passes au maintien' : 'Rythme adouci'); }
+async function soften() { const s = await softenGoal('Choisi dans « Mes besoins ».'); toast(s.paused ? 'Tu passes au maintien' : 'Rythme adouci'); }
 
 export const energyActions = {
   nEdit() { editing = true; app.refresh(); window.scrollTo(0, 0); }, nCancel() { editing = false; app.refresh(); },
@@ -134,12 +146,12 @@ export const energyActions = {
     await saveProfile({ sex: picked('n-sex') || '', ...(age ? { age } : {}), ...(h ? { heightCm: h } : {}) });
     if (kg && kg >= 30 && kg <= 300 && kg !== need.kg) { const same = need.ms.find((m) => m.date === today()); await addMeasurement({ ...(same || {}), date: today(), weight: Math.round(kg * 10) / 10 }); }
     await saveNutri({ goal, pace, activity: Number(picked('n-act')) || 1.4, flags, sport: { mode: picked('n-sm') || 'auto', n: Math.min(14, Math.max(0, val('n-sn') || 0)), min: Math.min(240, Math.max(0, val('n-smin') || 0)), intensity: Number(picked('n-int')) || 2 }, setAt: n.setAt || today(), ...(changed || !n.phaseAt ? { phaseAt: today(), paused: false } : {}) });
-    editing = false; app.refresh(); window.scrollTo(0, 0);
+    if (goal !== n.goal) await alignGoal(goal, kg || need.kg); editing = false; app.refresh(); window.scrollTo(0, 0);
   },
   async nReview() { reviewSheet((await needsNow()).goal); },
   async nSoft() { await soften(); app.refresh(); },
-  async nPause() { await saveNutri({ paused: true, phaseAt: today() }); toast('Tu passes au maintien'); app.refresh(); },
-  async nResume() { await saveNutri({ paused: false, phaseAt: today() }); app.refresh(); },
+  async nPause() { await holdGoal('Choisi dans « Mes besoins ».'); toast('Tu passes au maintien'); app.refresh(); },
+  async nResume() { await resumeGoal('Choisi dans « Mes besoins ».'); app.refresh(); },
 };
 export const energyChanges = {
   nForm(el) { if (el.name === 'n-goal') document.querySelectorAll('[data-pace]').forEach((x) => { x.hidden = x.dataset.pace !== el.value; }); },

@@ -351,7 +351,9 @@ function foodCare() {
   return `<p>Merci d’en parler. Un repas plus copieux ou une journée compliquée n’appellent ni punition, ni repas sauté, ni sport pour compenser. Au prochain repas, mange normalement.</p>
     <p>Si ces pensées reviennent souvent, ou si tu te fais vomir ou te prives, parles-en à un médecin. En France, <b>Anorexie Boulimie Info Écoute</b> répond au <a href="tel:+33969325900">09 69 325 900</a>.</p>`;
 }
-function energyTalk() {
+function energyTalk(u) {
+  const m = u?.q.match(/(\d+)(?:[.,]\d+)? ?(?:kg|kilos?)\b.*?\b(?:en|dans|d ici) (\d+|une?|deux|trois) (jours?|semaines?|mois)\b/); const N = { un: 1, une: 1, deux: 2, trois: 3 }; const w = m ? (N[m[2]] || Number(m[2])) * (m[3].startsWith('j') ? 1 / 7 : m[3].startsWith('s') ? 1 : 4.345) : 0;
+  if ((m && Number(m[1]) / w > 0.7) || /\b(maigrir|perdre|mincir)\b.*\b(tres vite|vite|rapidement)\b/.test(u?.q || '')) return `${p('Je ne peux pas te proposer une perte aussi rapide. Elle fatigue, fait perdre du muscle et de l’os, et le poids revient souvent ensuite.')}${p(`Ce qui tient mieux : un écart modéré, des repas complets et du mouvement qui te plaît. ${link('programme', 'Mon programme')} te montre une durée réaliste et des étapes, sans date promise.`)}${note('Si une raison de santé ou une échéance te presse, un médecin ou un diététicien peut t’accompagner.')}`;
   return `<p>Ton corps dépense de l’énergie au repos, dans tes journées et pendant le sport. Un déficit <b>modéré</b>, tenu sur plusieurs semaines, fait puiser le reste dans les réserves. Trop fort, il fatigue et fait perdre du muscle.</p>
     <p><a href="#/nutrition/besoins">Estimer mes besoins</a> · <a href="#/nutrition/aliments">Calculer un aliment</a> · <a href="#/nutrition/portions">Reconnaître les portions</a></p>
     <p class="subtle">Ce sont des estimations, pas un avis médical.</p>`;
