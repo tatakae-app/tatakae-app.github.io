@@ -7,9 +7,11 @@
 // RÈGLES DE PRUDENCE, À NE PAS ASSOUPLIR (choix de l'app, voir README « Nutrition et énergie ») :
 //  · pas de chiffre du tout avant 18 ans, pendant une grossesse ou un allaitement, ou si la
 //    relation à l'alimentation est difficile ;
-//  · pas de déficit si l'IMC est sous 20, dès 70 ans, ou avec une maladie suivie ;
+//  · pas de déficit, même léger (« composition » comprise), si l'IMC est sous 20, dès 70 ans, avec une maladie suivie
+//    ou quand l'objectif est en pause ;
 //  · déficit de 15 % et 500 kcal au plus, jamais sous le métabolisme de base ni sous FLOOR ;
 //  · le déficit n'augmente jamais tout seul, surtout pas quand la perte ralentit.
+// Source, public, limites et cas d'exclusion de chaque règle : docs/regles-nutrition.md.
 import { legsOf } from './distance.js';
 import { addDays, diffDays } from './dates.js';
 
@@ -110,12 +112,12 @@ export function assess({ profile: p, nutri: n, kg, workouts, today, skip, measur
   const e = expenditure({ sex: p.sex, age: Number(p.age), heightCm: Number(p.heightCm), kg: Number(kg), activity: n.activity || 1.4, sport });
   const bmi = bmiOf(kg, p.heightCm); const T = e.total; const floor = floorOf(p.sex, e.bmr);
   let goal = n.goal; const notes = [];
-  if (n.paused && goal === 'loss') { goal = 'keep'; notes.push('paused'); }
+  if (n.paused && (goal === 'loss' || goal === 'recomp')) { goal = 'keep'; notes.push('paused'); }
   if (flags.includes('condition') && goal !== 'keep') { goal = 'keep'; notes.push('condition'); }
   if (goal === 'loss' || goal === 'recomp') {
-    if (bmi < 20) { goal = 'keep'; notes.push('lowbmi'); } else if (goal === 'loss' && Number(p.age) >= 70) { goal = 'keep'; notes.push('older'); }
+    if (bmi < 20) { goal = 'keep'; notes.push('lowbmi'); } else if (Number(p.age) >= 70) { goal = 'keep'; notes.push('older'); }
   }
-  if (bmi < 18.5) notes.push('underweight');
+  if (bmi < (Number(p.age) >= 70 ? 22 : 18.5)) notes.push('underweight'); // 22 dès 70 ans : seuil HAS 2021
   const pace = Math.min(goal === 'gain' ? 10 : 15, n.pace || (goal === 'gain' ? 5 : 10));
   let lo; let hi;
   if (goal === 'loss') {
@@ -126,7 +128,7 @@ export function assess({ profile: p, nutri: n, kg, workouts, today, skip, measur
   else if (goal === 'recomp') { lo = Math.max(r50(T * 0.93), Math.ceil(floor / 50) * 50); hi = Math.max(r50(T), lo + 150); if (lo > T) { goal = 'keep'; notes.push('nomargin'); } }
   if (goal === 'keep') { lo = r50(T * 0.95); hi = r50(T * 1.05); }
   // Protéines rapportées à un poids de référence au-delà d'un IMC de 27, pour ne pas les surestimer
-  const ref = Math.min(kg, 27 * (p.heightCm / 100) ** 2); const f = { loss: [1.2, 1.6], keep: [0.9, 1.3], gain: [1.4, 1.8], recomp: [1.4, 1.8] }[goal];
+  const ref = Math.min(kg, 27 * (p.heightCm / 100) ** 2); const f = { loss: [1.2, 1.6], keep: [0.9, 1.3], gain: [1.4, 1.8], recomp: [1.4, 1.8] }[goal]; if (Number(p.age) >= 65) f[0] = Math.max(1, f[0]); // Anses : environ 1 g/kg après 65 ans
   const r5 = (x) => Math.round(x / 5) * 5; const mid = (lo + hi) / 2;
   const target = { lo, hi, prot: flags.includes('condition') ? null : f.map((x) => r5(x * ref)), fat: [0.35, 0.4].map((x) => r5((mid * x) / 9)), carb: [0.4, 0.5].map((x) => r5((mid * x) / 4)), fib: [25, 30] };
   return { status: 'ok', goal, wanted: n.goal, pace, e, target, notes, sport: { ...log, auto }, bmi };

@@ -66,7 +66,7 @@ export async function cravingsView(query = {}) {
     <div>${sec('Pour toi', `<div id="kx-res" aria-live="polite">${results()}</div>`)}
     ${saved.length ? sec('Mes envies notées', `<div class="list">${saved.map((c) => `<div class="list-item"><button class="grow nm" style="text-align:left;min-height:44px" data-a="kxIdea" data-v="${esc(c.text)}">${esc(c.text)}</button><button class="icon-btn" data-a="kxEdit" data-id="${c.id}" aria-label="Modifier ${esc(c.text)}">${icon('edit')}</button><button class="icon-btn" data-a="kxDel" data-id="${c.id}" aria-label="Retirer ${esc(c.text)}">${icon('trash')}</button></div>`).join('')}</div>`) : ''}
     ${sec('Ma cuisine', `<div class="list"><a class="list-item" href="#/nutrition/materiel"><span class="thumb sky">${icon('plate')}</span><span class="grow"><span class="nm">Mon matériel</span><br><span class="subtle">${gearSummary()}</span></span>${icon('right', 'chev')}</a>
-        <a class="list-item" href="#/nutrition/placards"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Ce que j’ai déjà</span><br><span class="subtle">${stocked ? `${stocked} aliment${stocked > 1 ? 's' : ''}` : 'Indique ce que tu as pour cuisiner avec'}</span></span>${icon('right', 'chev')}</a></div>`)}</div></div>`);
+        <a class="list-item" href="#/nutrition/placards"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Mes placards</span><br><span class="subtle">${stocked ? `${stocked} aliment${stocked > 1 ? 's' : ''}` : 'Indique ce que tu as pour cuisiner avec'}</span></span>${icon('right', 'chev')}</a></div>`)}</div></div>`);
 }
 
 // ---------------- Mon matériel ----------------

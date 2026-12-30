@@ -21,7 +21,7 @@ import { mark, wordmark, APP_JA } from '../core/brand.js';
 import { phrase } from '../core/motivation.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
-import { esc, plural, fmtNum, toast, confirmSheet, confetti, switchInput } from '../core/ui.js';
+import { esc, plural, fmtNum, toast, confirmSheet, openSheet, confetti, switchInput } from '../core/ui.js';
 import { DAY_LABELS, today } from '../core/dates.js';
 import { prog } from '../core/programday.js';
 import { app } from '../app.js';
@@ -51,7 +51,7 @@ const count = () => { const n = mealsFor().length; return `<p class="ob-count" r
 // ---------- Étapes : titre, phrase du compagnon, contenu ----------
 const S = {
   accueil: { big: true, view: () => `<h1 class="ob-hello">Chaque combat commence par une décision.</h1><p class="ob-lead">Aujourd’hui, tu décides de prendre soin de toi. Bienvenue dans TATAKAE.</p>
-    ${txt('name', 'Comment veux-tu que je t’appelle ?', 'Ton prénom, si tu veux')}<p class="ob-why">${icon('lock')}<span>Tes réponses restent sur cet appareil. Tout est facultatif, et modifiable quand tu veux.</span></p>` },
+    ${txt('name', 'Comment veux-tu que je t’appelle ?', 'Ton prénom, si tu veux')}<p class="ob-why">${icon('lock')}<span>Tes réponses restent sur cet appareil. Tout est facultatif, et modifiable quand tu veux.</span></p><p class="ob-why">${icon('clock')}<span>L’essentiel d’abord. Le reste se règle plus tard, dans « Mes préférences ».</span></p>` },
   decouvrir: { title: 'Ce qu’on va faire ensemble', say: () => TOUR[tour][2], view: () => `<div class="ob-tiles" role="group">${Object.entries(TOUR).map(([k, [l, ic]]) => `<button class="ob-tile" data-a="obTour" data-v="${k}" aria-pressed="${tour === k}"><span class="thumb ${tour === k ? 'coral' : ''}">${icon(ic)}</span><span class="grow"><b>${l}</b></span></button>`).join('')}</div>` },
   compagnon: { title: 'Ton compagnon', tall: true, say: () => 'C’est moi ! Choisis mon allure : je t’accompagne dans toute l’app.', view: () => `<div class="chips" role="group" aria-label="Partie à modifier">${AV.map(([k, l]) => `<button class="chip" data-a="obAv" data-v="${k}" aria-pressed="${av === k}">${l}</button>`).join('')}</div><div class="ob-av">${avatarParts()[av]}</div>` },
   objectifs: { title: 'Qu’est-ce qui te ferait du bien ?', say: () => 'Choisis tout ce qui te parle.', view: () => `${tiles('aims', Object.entries(O.AIMS).map(([k, [l, ic]]) => [k, l, ic]))}${v('aims').includes('other') ? `<div class="ob-more">${txt('other', 'Ton objectif', 'Ex. courir avec mes enfants')}</div>` : ''}` },
@@ -121,22 +121,25 @@ function planView() {
 // ---------- Page ----------
 let fresh = false;
 const dusk = new Date(2026, 0, 1, 19, 10);
-const chapterBar = (id) => { const f = O.flow(A()); const i = f.indexOf(id); const n = f.length - 1; const ch = O.stepOf(id)[1]; return `<div class="ob-prog"><span class="subtle num">Étape ${ch + 1} sur ${O.CHAPTERS.length} · ${O.CHAPTERS[ch]}</span><div class="ob-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((i / n) * 100)}" aria-label="Progression"><i style="--from:${Math.max(0, from) / n};--to:${i / n}"></i></div></div>`; };
+const chapterBar = (id) => {
+  const f = O.flow(id === 'accueil' ? { path: 'court', ...A() } : A()); const i = Math.max(0, f.indexOf(id)); const n = Math.max(1, f.length - 1); const ch = O.stepOf(id)[1]; const l = [...new Set(f.map((x) => O.stepOf(x)[1]))]; const at = l.indexOf(ch); // seuls les chapitres de ce chemin sont comptés
+  return `<div class="ob-prog"><span class="subtle num">${at < 0 ? O.CHAPTERS[ch] : `Étape ${at + 1} sur ${l.length} · ${O.CHAPTERS[ch]}`}</span><div class="ob-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((i / n) * 100)}" aria-label="Progression"><i style="--from:${Math.max(0, from) / n};--to:${i / n}"></i></div></div>`;
+};
 const NEXT = { accueil: 'C’est parti', resume: 'Voir mon programme', depart: 'Commencer mon aventure', programme: 'C’est parfait' };
 
 export default {
   title: 'Bienvenue', fullscreen: true,
   async render([id = '', mode] = []) {
     if (mode !== 'modif') one = null; else if (one?.id !== id) one = { id, a: {} };
-    const f = O.flow(A()); if (!S[id] || (!one && !f.includes(id))) id = f.includes(state.onb.step) ? state.onb.step : 'accueil';
+    const f = O.flow(A()); if (!S[id] || (!one && !ret && !f.includes(id))) id = f.includes(state.onb.step) ? state.onb.step : 'accueil';
     if (app.current.params[0] !== id) { app.current.params = [id]; history.replaceState(null, '', `#/bienvenue/${id}`); app.current.path = `bienvenue/${id}`; }
-    from = f.indexOf(shown && shown !== id ? shown : id); fresh = shown !== id; shown = id; if (!one && state.onb.step !== id) await saveOnb({ ...state.onb, step: id });
+    from = f.indexOf(shown && shown !== id ? shown : id); fresh = shown !== id; shown = id; if (!one && f.includes(id) && state.onb.step !== id) await saveOnb({ ...state.onb, step: id });
     const s = S[id]; const body = s.view(); const skip = !one && !s.big && !['decouvrir', 'compagnon', 'resume', 'programme'].includes(id);
     return `<div class="ob ${s.big ? 'wide-sky' : ''} ${s.tall ? 'tall' : ''}" data-step="${id}">
       <div class="ob-sky">${landscape(dusk)}${s.big ? `<div class="ob-brand">${mark()}${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div>` : ''}<div class="ob-fig" aria-hidden="true">${figure('@moi', { box: '0 0 96 158' })}</div>${s.say ? `<p class="ob-say" role="status">${s.say()}</p>` : ''}</div>
       <div class="ob-side"><div class="ob-top">${one ? '<span class="grow"></span>' : `${chapterBar(id)}${id === 'depart' ? '' : '<button class="txt-btn" data-a="obLater">Plus tard</button>'}`}</div>
         <div class="ob-in">${s.title ? `<h1 tabindex="-1">${s.title}</h1>` : ''}${body}</div>
-        <div class="ob-foot">${skip ? '<button class="txt-btn ob-skip" data-a="obSkip">Passer cette question</button>' : id === 'depart' ? '<button class="txt-btn ob-skip" data-a="obVisit">Me montrer l’app d’abord</button>' : ''}<div class="ob-btns">${one ? '<button class="btn secondary" data-a="obCancel">Annuler</button><button class="btn" data-a="obSave">Enregistrer</button>' : `${id === 'accueil' ? '' : `<button class="btn secondary ob-prev" data-a="obPrev" aria-label="Précédent">${icon('left')}<span>Précédent</span></button>`}<button class="btn" data-a="obNext">${ret ? 'Revenir au résumé' : NEXT[id] || 'Continuer'}</button>`}</div></div></div></div>`;
+        <div class="ob-foot">${skip ? '<button class="txt-btn ob-skip" data-a="obSkip">Passer cette question</button>' : id === 'depart' ? '<button class="txt-btn ob-skip" data-a="obVisit">Me montrer l’app d’abord</button>' : id === 'accueil' ? '<button class="txt-btn ob-skip" data-a="obFull">Tout régler en détail</button>' : ''}<div class="ob-btns">${one ? '<button class="btn secondary" data-a="obCancel">Annuler</button><button class="btn" data-a="obSave">Enregistrer</button>' : `${id === 'accueil' ? '' : `<button class="btn secondary ob-prev" data-a="obPrev" aria-label="Précédent">${icon('left')}<span>Précédent</span></button>`}<button class="btn" data-a="obNext">${ret ? 'Revenir au résumé' : A().path === 'mini' && id === f.at(-1) ? 'Découvrir l’app' : NEXT[id] || 'Continuer'}</button>`}</div></div></div></div>`;
   },
   mount(view) { if (fresh) view.querySelector('.ob h1[tabindex]')?.focus({ preventScroll: true }); },
   actions: {
@@ -147,17 +150,21 @@ export default {
     async obFlip(el) { await put({ [el.dataset.k]: !v(el.dataset.k) }); await again(el); },
     async obStep(el) { await put({ n: Math.max(1, Math.min(6, v('n') + Number(el.dataset.d))) }); await again(el); },
     async obNext() {
-      const id = cur(); const bad = wrong(); if (bad) { toast(bad, 'info'); return; } await put(typed());
-      if (id === 'depart') return start();
+      const id = cur(); const bad = wrong(); if (bad) { toast(bad, 'info'); return; } await put({ ...typed(), ...(id === 'accueil' ? { path: 'court' } : id === 'programme' ? { start: v('start') } : {}) });
+      if (id === 'depart') return start(); if (A().path === 'mini' && id === O.flow(A()).at(-1)) return quit();
       const f = O.flow(A()); if (ret && !(id === 'objectifs' && f.includes('priorite'))) { ret = false; move('resume'); return; } move(f[f.indexOf(id) + 1]);
     },
     obVisit: () => start('visite/accueil'),
-    async obSkip() { const id = cur(); const a = { ...(state.onb.a || {}) }; const f0 = O.flow(A()); const next = f0[f0.indexOf(id) + 1]; for (const k of O.stepOf(id)[2]) delete a[k]; if (id === 'objectifs') delete a.prio; await saveOnb({ ...state.onb, a }); const f = O.flow(a); if (ret) { ret = false; move('resume'); } else move(f.includes(next) ? next : f[f.indexOf(id) + 1]); },
-    async obPrev() { if (!wrong()) await put(typed()); ret = false; const f = O.flow(A()); move(f[Math.max(0, f.indexOf(cur()) - 1)]); },
+    async obFull() { const bad = wrong(); if (bad) { toast(bad, 'info'); return; } await put({ ...typed(), path: 'complet' }); const f = O.flow(A()); move(f[1]); },
+    async obSkip() { const id = cur(); const a = { ...(state.onb.a || {}) }; const f0 = O.flow(A()); const next = f0[f0.indexOf(id) + 1]; for (const k of O.stepOf(id)[2]) delete a[k]; if (id === 'objectifs') delete a.prio; await saveOnb({ ...state.onb, a }); if (a.path === 'mini' && !next) return quit(); const f = O.flow(a); if (ret) { ret = false; move('resume'); } else move(f.includes(next) ? next : f[f.indexOf(id) + 1]); },
+    async obPrev() { if (!wrong()) await put(typed()); const back = ret; ret = false; const f = O.flow(A()); if (back) return move('resume'); if (A().path === 'mini' && f[0] === cur()) { const { was, from: at, ...a } = A(); await saveOnb({ ...state.onb, a: { ...a, path: was } }); return move(at); } move(f[Math.max(0, f.indexOf(cur()) - 1)]); },
     obGo: (el) => { ret = true; move(el.dataset.v); },
     async obLater() {
-      if (!(await confirmSheet({ title: 'On continue plus tard ?', message: 'Tes réponses sont gardées. Tu retrouveras la suite dans Réglages, « Mes préférences ».', confirm: 'Découvrir l’app', cancel: 'Continuer ici' }))) return;
-      const id = cur(); await O.leave({ ...A(), ...(wrong() ? {} : typed()) }, id); ret = false; home();
+      const id = cur(); const need = A().path === 'mini' ? [] : O.unasked(A(), id);
+      if (!need.length) { if (A().path === 'mini' || await confirmSheet({ title: 'On continue plus tard ?', message: 'Tes réponses sont gardées. Tu retrouveras la suite dans Réglages, « Mes préférences ».', confirm: 'Découvrir l’app', cancel: 'Continuer ici' })) await quit(); return; }
+      const s = openSheet({ title: 'Avant de découvrir l’app', body: `<p class="muted">${need.length > 1 ? 'Deux questions évitent' : 'Une question évite'} de te proposer quelque chose qui ne te convient pas : ${need.map((x) => (x === 'menager' ? 'ce qu’il faut ménager' : 'ton alimentation et tes allergies')).join(', et ')}. Tes réponses sont gardées, la suite t’attendra.</p>
+        <div class="stack-sm"><button class="btn block" data-a="ask">${need.length > 1 ? 'Répondre à ces deux questions' : 'Répondre à cette question'}</button><button class="btn secondary block" data-a="go">Découvrir l’app sans répondre</button><button class="txt-btn" data-a="__close">Continuer ici</button></div>`, actions: {
+        ask: async () => { s.close(); await put({ ...(wrong() ? {} : typed()), was: A().path || null, from: id, path: 'mini' }); move(need[0]); }, go: async () => { s.close(); await quit(); } } });
     },
     async obCal() { try { if (await toCalendar(v('reminders'), calDays())) toast('Fichier d’agenda prêt', 'calendar'); else if (!calDays().sport.length && !calDays().point.length && !v('reminders').repas) toast('Choisis d’abord tes jours', 'info'); } catch (e) { console.error(e); toast('Le calendrier n’a pas pu s’ouvrir. Réessaie plus tard.', 'alert'); } },
     obCancel: () => { one = null; app.go('reglages/preferences'); },
@@ -186,6 +193,8 @@ async function again(el) {
   const s2 = document.querySelector('.ob-in > .chips'); if (s2) s2.scrollLeft = x;
   if (d) document.querySelector(`.ob [data-a="${d.a}"]${d.k ? `[data-k="${d.k}"]` : ''}${d.v !== undefined ? `[data-v="${CSS.escape(d.v)}"]` : ''}${d.d ? `[data-d="${d.d}"]` : ''}`)?.focus({ preventScroll: true });
 }
+// Partir avant la fin : la suite reprend à l'étape quittée
+async function quit() { const id = A().path === 'mini' ? A().from || 'accueil' : cur(); await O.leave({ ...A(), ...(wrong() ? {} : typed()) }, id); ret = false; home(); }
 function home(to = 'accueil') { history.replaceState(null, '', `#/${to}`); shown = null; app.refresh(); }
 let going = false;
 async function start(to) { if (going) return; going = true; try { await O.finish(A()); if (!to) confetti(); home(to); } finally { going = false; } }
@@ -195,4 +204,6 @@ export function preferencesView() {
   one = null; const half = !state.onb.doneAt && state.onb.later;
   return page(banner({ tone: 'sage', back: 'reglages', title: 'Mes préférences', sub: 'Touche une ligne pour la changer. Le reste ne bouge pas.' }), `<div class="settings">${half ? sec('Ta mise en route attend', `<p class="muted">Il te reste quelques questions, et ta première proposition.</p><button class="btn block" data-a="obResume">Reprendre</button>`, { cls: 'act' }) : ''}${sec('', rows('obEdit'))}${half ? '' : '<button class="txt-btn" data-a="obResume">Refaire toute la mise en route</button>'}</div>`);
 }
-export const preferencesActions = { obEdit: (el) => app.go(`bienvenue/${el.dataset.v}/modif`), async obResume() { await saveOnb({ ...state.onb, a: {}, step: state.onb.doneAt ? 'accueil' : state.onb.step }); app.go(`bienvenue/${state.onb.step}`); } };
+export const preferencesActions = { obEdit: (el) => app.go(`bienvenue/${el.dataset.v}/modif`), obResume: () => resumeSetup() };
+export async function resumeSetup() { const { path, ...x } = state.onb; const go = x.doneAt ? 'accueil' : x.step || 'accueil'; await saveOnb({ ...x, a: path && !x.doneAt ? { path } : {}, step: go }); app.go(`bienvenue/${go}`); }
+

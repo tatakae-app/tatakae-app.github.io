@@ -33,6 +33,10 @@ export const STEPS = [
   ['alimentation', 5, ['diet', 'allergies']], ['gouts', 5, ['loves', 'no']], ['repas', 5, ['breakfast', 'snacks', 'desserts', 'cook']], ['courses', 5, ['budget', 'stores']],
   ['suivi', 6, ['trackDays']], ['rappels', 6, ['reminders']], ['resume', 7, []], ['programme', 7, ['start']], ['depart', 8, []],
 ];
+// Deux chemins depuis le 30/12/2026. « court » : seulement ce qui sert à une première proposition juste, le reste se règle plus tard dans
+// « Mes préférences ». « mini » : les deux questions sans lesquelles une séance ou un menu pourrait ne pas convenir, posées avant de partir.
+const SHORT = new Set(['accueil', 'compagnon', 'objectifs', 'priorite', 'corps', 'energie', 'niveau', 'lieu', 'rythme', 'menager', 'alimentation', 'resume', 'programme', 'depart']);
+export const NEEDED = ['menager', 'alimentation'];
 export const stepOf = (id) => STEPS.find((s) => s[0] === id);
 
 // Réponse donnée, sinon ce que l'app sait déjà
@@ -56,8 +60,9 @@ export const aimsOf = (a) => { const l = val(a, 'aims'); const p = val(a, 'prio'
 
 // Étapes utiles à cette personne : la priorité ne se demande qu'entre deux objectifs, l'énergie que si elle sert à un calcul
 export function flow(a) {
+  if (a.path === 'mini') return [...NEEDED];
   const aims = val(a, 'aims'); const kcal = aims.includes('weight') || aims.includes('muscle');
-  return STEPS.filter(([id]) => (id === 'priorite' ? aims.length > 1 : id === 'energie' ? kcal && !!val(a, 'kg') && !!val(a, 'cm') && !!val(a, 'age') : true)).map(([id]) => id);
+  return STEPS.filter(([id]) => a.path !== 'court' || SHORT.has(id)).filter(([id]) => (id === 'priorite' ? aims.length > 1 : id === 'energie' ? kcal && !!val(a, 'kg') && !!val(a, 'cm') && !!val(a, 'age') : true)).map(([id]) => id);
 }
 
 // ---------- Première proposition ----------
@@ -120,13 +125,19 @@ export async function finish(a) {
   const pr = propose(a); if (prog()) await edit(a); else await commit(a);
   if (!prog()) {
     if (pr.stop) await saveProfile({ trainingDays: [] }); // rien n'est prévu d'office avant l'avis médical
-    else if (pr.sport && val(a, 'start')) { await createProgram({ a: pr.a, pace: pr.pace, kg: pr.kg || null, goalKg: pr.goalKg, start: today() }); await saveProfile({ trainingDays: Object.keys(pr.week).map(Number) }); }
-    else if (pr.sport) { await saveProfile({ trainingDays: [] }); if (a.n !== undefined) await saveWeeklyGoals({ sessions: a.n }); }
+    else if ((pr.sport || a.start) && val(a, 'start')) // a.start : programme montré et validé tel quel, même sans réponse de sport
+      { await createProgram({ a: pr.a, pace: pr.pace, kg: pr.kg || null, goalKg: pr.goalKg, start: today() }); await saveProfile({ trainingDays: Object.keys(pr.week).map(Number) }); }
+    else if (pr.sport || a.start === false) { await saveProfile({ trainingDays: [] }); if (a.n !== undefined) await saveWeeklyGoals({ sessions: a.n }); }
   }
   await saveOnb({ doneAt: Date.now() }); await setOnboarded();
 }
+// Questions nécessaires pas encore posées à cette étape (déjà vues, même passées sans réponse : on ne redemande pas)
+export const unasked = (a, id) => { const f = flow(a); return NEEDED.filter((s) => f.includes(s) && f.indexOf(s) >= f.indexOf(id)); };
 // Quitter en route : ce qui est répondu sert déjà, aucun programme n'est créé, et la suite se reprend dans les réglages
-export async function leave(a, step) { await commit(a); await saveOnb({ step, later: Date.now() }); await setOnboarded(); }
+export async function leave(a, step) {
+  await commit(a); if (propose(a).stop && !prog()) await saveProfile({ trainingDays: [] }); // un avis médical d'abord : rien n'est prévu d'office
+  await saveOnb({ step, later: Date.now(), ...(a.path === 'court' || a.was === 'court' ? { path: 'court' } : {}) }); await setOnboarded();
+}
 
 // À l'ouverture : vrai s'il faut montrer la mise en route. Quelqu'un qui utilise déjà l'app ne la voit jamais.
 export async function firstTime() {

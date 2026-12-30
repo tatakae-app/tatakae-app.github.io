@@ -1,7 +1,7 @@
 // Accueil (« A », choisi sur maquettes le 28/12/2026) : le paysage avec l'avatar et le bonsaï, puis une seule action, la journée,
 // le prochain repas et la semaine. Rien d'autre à demeure : les chiffres et les bilans sont dans Progrès.
 import { guideCard, guideActions } from './guide.js';
-import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan } from '../core/state.js';
+import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan, saveOnb } from '../core/state.js';
 import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekday, monthKey, monthName, parse } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { esc, MOODS, scale, toast, plural } from '../core/ui.js';
@@ -37,6 +37,7 @@ import { progCard, progActions } from './program.js';
 import { prog, slot as progSlot } from '../core/programday.js';
 import { slotState } from '../core/program.js';
 import { weekCard } from './week.js';
+import { resumeSetup } from './onboarding.js';
 import { app } from '../app.js';
 
 const wide = globalThis.matchMedia?.('(min-width: 1100px)'); const isWide = () => !!wide?.matches;
@@ -112,7 +113,7 @@ function session(planned, done, away) {
     const w = done[0];
     return `<section class="sec act"><h2>C’est fait pour aujourd’hui</h2>
       <p class="tagline">${esc(w.title || 'Séance')}, ${w.minutes || '—'} min.</p>
-      <a class="txt-btn" href="#/sport/historique">Voir l’historique ${icon('right')}</a></section>`;
+      <a class="txt-btn" href="#/sport/historique">Voir mes activités ${icon('right')}</a></section>`;
   }
   if (paused('seances')) return ''; // l'encart de pause prend la place
   const back = away != null && away >= 4; const soft = back || lastWorkoutGap(ctx.workouts) >= 10; // longue coupure, même en pause : on propose plus court
@@ -131,9 +132,15 @@ function session(planned, done, away) {
   const x = adv(); const f = format || (x ? (x.action === 'lighter' ? x.format : 'mini') : ctx.dec.choice !== 'plan' && ctx.dec.train.format !== 'full' ? ctx.dec.train.format : soft && ctx.dec.choice !== 'plan' ? 'mini' : 'full');
   return `<section class="sec act"><h2>${esc(w.name)}</h2>
     <p class="tagline">${esc(back ? comebackMessage(away) : w.tagline)}</p>${planned ? advice() : ''}
-    <div class="dur" role="group" aria-label="Durée">${Object.values(FORMATS).map((x) => `<button data-a="format" data-v="${x.key}" aria-pressed="${f === x.key}"><b>${est(x.key)}<small> min</small></b>${x.label}</button>`).join('')}</div>
+    <div class="dur" role="group" aria-label="Durée">${Object.values(FORMATS).map((x) => `<button data-a="hmFormat" data-v="${x.key}" aria-pressed="${f === x.key}"><b>${est(x.key)}<small> min</small></b>${x.label}</button>`).join('')}</div>
     <button class="btn block" data-a="start" data-w="${w.id}" data-f="${f}">${icon('play')} Commencer</button>
     <a class="txt-btn" href="#/sport/seance/${w.id}" style="margin-top:var(--sp-1)">Voir les exercices ${icon('right')}</a></section>`;
+}
+
+// La même carte, avec la même décision, pour l'espace Sport (« Ma séance du jour »). '' si une séance est déjà en cours : sa reprise est affichée à part.
+export async function todayCard(days, workouts) {
+  if (state.live || state.walk?.startedAt || state.guided || state.runLive || paused('seances')) return '';
+  const t = today(); ctx = { ...ctx, workouts, fallback: WK.A }; ctx.dec = await syncRun(workouts, days); ctx.run = plannedRun(t, workouts); return now(session(plannedWorkout(t, state.profile), workoutsOn(t, workouts), daysAway(days, workouts)), ctx.dec);
 }
 
 let mealsOpen = false;
@@ -192,9 +199,22 @@ const saveNote = (days, workouts) => (backupDue(days, workouts) ? sec('Garde une
 const checkDay = (day) => (!(state.settings.trackDays || []).includes(parse(today()).getDay()) || paused('quotidien') || hasCheckin(day) ? '' : sec('Ton point de la semaine', `<p class="muted">Deux minutes pour noter comment tu te sens. Si ce n’est pas le moment, aucun souci.</p>
   <div class="row wrap" style="margin-top:var(--sp-3)"><a class="btn small" href="#/bien-etre">Faire le point</a>${state.settings.trackWeight && (state.profile.aims || []).includes('weight') ? '<a class="btn secondary small" href="#/progres/poids">Noter mon poids</a>' : ''}</div>`));
 
-// Un seul message ponctuel à la fois, le plus utile d'abord : bilan de la semaine (dimanche et lundi), copie des données, point du jour, découvrir, prévoir.
+// Un seul message ponctuel à la fois, le plus utile d'abord : bilan de la semaine (dimanche et lundi), copie des données, mise en route à finir, point du jour, découvrir, prévoir.
 const programNote = () => (prog() ? '' : `<a class="sec prog-in" href="#/programme"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>${state.prog.draft ? 'Reprendre mon programme' : 'Crée ton programme'}</b><span class="subtle">Ton but, une durée réaliste et des séances prêtes, semaine après semaine.</span></span>${icon('right', 'chev')}</a>`);
-const notice = (day, days, workouts) => weekCard(days, workouts) || saveNote(days, workouts) || checkDay(day) || guideCard() || programNote();
+// Mise en route quittée en chemin : la suite se propose ici une fois, puis reste dans « Mes préférences »
+const setupNote = () => (!state.onb.later || state.onb.doneAt || state.onb.quiet ? '' : sec('Ta mise en route attend', `<p class="muted">Quelques réponses, et tes séances et tes menus te ressembleront davantage.</p>
+  <div class="row wrap" style="margin-top:var(--sp-3)"><button class="btn small" data-a="setupGo">Reprendre</button><button class="btn secondary small" data-a="setupNo">Plus tard</button></div>`));
+const notice = (day, days, workouts) => weekCard(days, workouts) || saveNote(days, workouts) || setupNote() || checkDay(day) || guideCard() || programNote();
+
+export const todayActions = {
+  ...coachActions, ...progActions,
+  runGo: (el) => goSession(Number(el.dataset.i), Number(el.dataset.slot)),
+  sesShort: (el) => shortSheet(el.dataset.id, Number(el.dataset.m) || null),
+  sesDone: (el) => alreadySheet(state.sessions.find((s) => s.id === el.dataset.id), () => app.refresh()),
+  sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),
+  hmFormat(el) { format = el.dataset.v; app.refresh(); },
+  start: (el) => { format = null; app.go(`seance/${el.dataset.w}/${el.dataset.f}`); },
+};
 
 export default {
   title: 'Accueil',
@@ -228,16 +248,10 @@ export default {
 
   actions: {
     ...guideActions,
-    ...pauseActions, ...coachActions, ...progActions,
-    runGo: (el) => goSession(Number(el.dataset.i), Number(el.dataset.slot)),
-    sesShort: (el) => shortSheet(el.dataset.id, Number(el.dataset.m) || null),
-    sesDone: (el) => alreadySheet(state.sessions.find((s) => s.id === el.dataset.id), () => app.refresh()),
-    sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),
+    ...pauseActions, ...todayActions,
     habOpen(el) { habitsOpen = !el.parentElement.open; el.parentElement.open = habitsOpen; },
     mealsOpen(el) { mealsOpen = !el.parentElement.open; el.parentElement.open = mealsOpen; },
     moodOpen(el) { moodOpen = !el.parentElement.open; el.parentElement.open = moodOpen; },
-    format(el) { format = el.dataset.v; app.refresh(); },
-    start: (el) => { format = null; app.go(`seance/${el.dataset.w}/${el.dataset.f}`); },
     async glass(el) {
       const k = Number(el.dataset.n); const goal = state.profile.waterGoalGlasses || 6; let was = 0;
       const day = await updateDay(today(), (x) => { was = x.water || 0; x.water = was === k ? k - 1 : k; });
@@ -254,6 +268,7 @@ export default {
       await updateDay(today(), (x) => { x.habits = { ...(x.habits || {}), [id]: !x.habits?.[id] }; });
       app.refresh();
     },
+    setupGo: () => resumeSetup(), async setupNo() { await saveOnb({ ...state.onb, quiet: true }); toast('Tu la retrouveras dans Réglages, « Mes préférences »'); app.refresh(); },
     backup: () => backup({ after: () => app.refresh() }),
     async later() { await snoozeBackup(); app.refresh(); },
     outside: (el) => outsideSheet(today(), el.dataset.s),

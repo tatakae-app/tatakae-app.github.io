@@ -9,6 +9,8 @@ export const dash = (...cells) => `<div class="dash">${cells.join('')}</div>`;
 export const cell = (d, t, html, m = 12) => { const h = Array.isArray(html) ? html.join('') : html; return h ? `<div class="c" style="--d:${d};--t:${t};--m:${m}">${h}</div>` : ''; };
 // Raccourcis d'un espace : [adresse, icône, teinte, nom, précision]
 export const hub = (items) => `<div class="hub">${items.map(([href, ic, tone, name, sub]) => `<a href="#/${href}"><span class="thumb ${tone}">${icon(ic)}</span><span class="grow"><span class="nm">${name}</span>${sub ? `<span class="subtle">${sub}</span>` : ''}</span></a>`).join('')}</div>`;
+// Accès principaux d'un espace, juste sous le bandeau : quatre au plus, mêmes éléments que hub()
+export const mains = (items, label) => `<nav class="mains" aria-label="${label}">${items.map(([href, ic, tone, name]) => `<a href="#/${href}"><span class="thumb ${tone}">${icon(ic)}</span><span>${name}</span></a>`).join('')}</nav>`;
 // Chiffres clés, posés sur le fond : [valeur, unité, libellé]
 export const kpis = (rows) => `<div class="kpis">${rows.map(([v, u, l]) => `<div><b class="num">${v}${u ? `<small> ${u}</small>` : ''}</b><span>${l}</span></div>`).join('')}</div>`;
 

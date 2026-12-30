@@ -41,7 +41,7 @@ const WHY = {
   ed: ['On laisse les chiffres de côté', 'Compter peut entretenir une relation difficile avec l’alimentation. L’app n’affiche donc ni calories ni objectif. Les menus, les recettes et le sport restent là.'],
 };
 const NOTES = {
-  paused: 'Ton objectif de perte est en pause : le repère correspond au maintien.',
+  paused: 'Ton objectif est en pause : le repère correspond au maintien.',
   condition: 'Avec une maladie ou un traitement, je reste sur le maintien. Un objectif de poids et les quantités de protéines se décident avec ton médecin ou un diététicien.',
   lowbmi: 'Au vu de ta taille et de ton poids, perdre du poids n’est pas conseillé. Le repère proposé est le maintien. Si perdre te semble important, parles-en à un médecin.',
   older: 'À partir de 70 ans, perdre du poids peut coûter du muscle. Je propose le maintien ; un médecin peut en discuter avec toi.',
@@ -76,7 +76,7 @@ export async function needsView() {
   const edit = `<button class="link" data-a="nEdit">Modifier</button>`;
   if (need.status === 'none') {
     const [t, b] = WHY[need.why];
-    return page(banner({ tone: 'peach', back: 'nutrition', title: 'Mes besoins' }), `<div class="narrow">${sec(t, `<p class="muted">${b}</p>${need.why === 'ed' ? SUPPORT : ''}<a class="btn secondary block" style="margin-top:var(--sp-4)" href="#/nutrition/portions">Reconnaître les portions</a>`, { link: edit })}</div>`);
+    return page(banner({ tone: 'peach', back: 'nutrition', title: 'Mes besoins' }), `<div class="narrow">${sec(t, `<p class="muted">${b}</p>${need.why === 'ed' ? SUPPORT : ''}<a class="btn secondary block" style="margin-top:var(--sp-4)" href="#/nutrition/portions">Mes portions</a>`, { link: edit })}</div>`);
   }
   const { e, target: t } = need; const on = numbersOn(); const same = need.goal === need.wanted;
   const limits = sec('Les limites de ce calcul', `<p class="muted">C’est une estimation pédagogique, pas une prescription. Deux personnes identiques sur le papier peuvent dépenser 10 % de plus ou de moins. L’app ne remplace ni un médecin ni un diététicien.</p><p class="hint">Formule de Mifflin-St Jeor pour le repos, puis un coefficient d’activité et l’effort moyen de tes entraînements.</p>`);
@@ -98,7 +98,7 @@ export async function needsView() {
       ${explain('Pourquoi le poids ne dit pas tout', '<p>Tu peux gagner du muscle et perdre du gras à poids égal. Tes vêtements, ta force, ton souffle, ton énergie et ton sommeil racontent aussi tes progrès.</p>')}</div>`)}</div>
   <div>${reviewBlock(need)}
     ${sec('Repères pour l’assiette', `${[['Protéines', t.prot, 'Pour les muscles et la satiété'], ['Glucides', t.carb, 'L’énergie, surtout les jours de sport'], ['Lipides', t.fat, 'Indispensables aux hormones'], ['Fibres', t.fib, 'Légumes, fruits, légumineuses, céréales complètes']].filter((x) => x[1]).map(([l, r, s]) => `<div class="line"><span class="grow"><span class="nm">${l}</span><br><span class="subtle">${s}</span></span><b class="num">${r[0]} à ${r[1]} g</b></div>`).join('')}<p class="hint" style="margin-top:var(--sp-3)">Par jour, à peu près. Commence par les fruits, les légumes et une source de protéines à chaque repas : le reste suit souvent.</p>`)}
-    ${sec('Au quotidien', `<div class="list"><a class="list-item" href="#/nutrition/journal"><span class="thumb sky">${icon('list')}</span><span class="grow"><span class="nm">Mon suivi alimentaire</span><br><span class="subtle">Facultatif</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/nutrition/portions"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Reconnaître les portions</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/progres/tendances"><span class="thumb sage">${icon('progress')}</span><span class="grow"><span class="nm">Mes tendances</span><br><span class="subtle">Énergie, force, sommeil, vêtements…</span></span>${icon('right', 'chev')}</a></div><div style="margin-top:var(--sp-4)">${toggle}</div>`)}
+    ${sec('Au quotidien', `<div class="list"><a class="list-item" href="#/nutrition/journal"><span class="thumb sky">${icon('list')}</span><span class="grow"><span class="nm">Mon journal</span><br><span class="subtle">Facultatif</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/nutrition/portions"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Mes portions</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/progres/tendances"><span class="thumb sage">${icon('progress')}</span><span class="grow"><span class="nm">Mes tendances</span><br><span class="subtle">Énergie, force, sommeil, vêtements…</span></span>${icon('right', 'chev')}</a></div><div style="margin-top:var(--sp-4)">${toggle}</div>`)}
     ${limits}</div></div>`);
 }
 

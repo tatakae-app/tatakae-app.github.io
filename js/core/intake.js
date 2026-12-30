@@ -121,8 +121,8 @@ export const COURSES = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner',
 export const where = (course) => (MEAL_OF[course] ? { slot: MEAL_OF[course], dessert: true } : { slot: course });
 export const courseOf = (e) => (e.dessert ? DESSERT_OF[e.slot] : e.slot);
 export function dayIntake(day) {
-  const t = { ...zero(), fv: 0, err: 0, unknown: 0, rough: false, count: 0, mains: 0 };
-  for (const s of SLOTS_ALL) { const x = slotIntake(day, s); add(t, x); t.fv += x.fv; t.err += x.err; t.unknown += x.unknown; t.count += x.items.length; if (x.items.some((i) => i.rough)) t.rough = true; if (MAIN.includes(s) && x.items.some((i) => !i.dessert)) t.mains++; // un dessert seul n'est pas un repas
+  const t = { ...zero(), fv: 0, err: 0, unknown: 0, rough: false, count: 0, mains: 0, dinner: false };
+  for (const s of SLOTS_ALL) { const x = slotIntake(day, s); add(t, x); t.fv += x.fv; t.err += x.err; t.unknown += x.unknown; t.count += x.items.length; if (x.items.some((i) => i.rough)) t.rough = true; if (MAIN.includes(s) && x.items.some((i) => !i.dessert)) { t.mains++; if (s === 'dinner') t.dinner = true; } // un dessert seul n'est pas un repas
     }
   // Les erreurs vont souvent dans le même sens : elles s'additionnent, on ne les suppose pas compensées
   const e = Math.max(t.err, t.kcal * 0.1); t.lo = r50(t.kcal - e); t.hi = r50(t.kcal + e); t.level = !t.kcal ? null : e / t.kcal < 0.16 ? 'bon' : e / t.kcal < 0.24 ? 'moyen' : 'large';
@@ -148,6 +148,26 @@ export function planGap(dayPlan, target) {
   const e = p.kcal < lo ? ((lo - p.kcal) / lo) * 1.5 : p.kcal > hi ? (p.kcal - hi) / hi : 0;
   const need = target.prot ? target.prot[0] * p.share : 0; const short = need && p.prot < need ? (need - p.prot) / need : 0;
   return e + short * 0.5;
+}
+// Menus d'un jour face au repère. Une seule réponse, pour que la phrase affichée corresponde aux chiffres :
+//   partial : la journée n'est pas couverte (repas libre, pris ailleurs ou non estimé), donc aucune comparaison ;
+//   low, high : hors du repère de plus de NEAR kcal ; short : l'énergie va, les protéines sont nettement sous le repère ; fit : dans les environs.
+// meals : repas déjà notés ce jour-là (day.meals), avec leur vraie portion.
+export const NEAR = 100;
+export function menuFit(dayPlan, target, meals = {}) {
+  if (!target) return null; const p = planNut(dayPlan); if (!p.kcal) return null; const all = [...Object.keys(SHARE), ...Object.values(DESSERT_OF)];
+  for (const s of all) { const m = meals[s]; const n = m?.status === 'eaten' && dayPlan[s]?.r === m.r && recipeNut(m.r); if (n && m.k > 0 && m.k !== 1) add(p, n, m.k - 1); }
+  const lo = target.lo * p.share; const hi = target.hi * p.share; const swapped = all.some((s) => meals[s]?.status && (meals[s].status !== 'eaten' || meals[s].r !== dayPlan[s]?.r));
+  const unknown = all.some((s) => dayPlan[s]?.r && recipeNut(dayPlan[s].r)?.missing?.length); const out = { kcal: p.kcal, prot: p.prot, need: Math.max(0, lo - p.kcal) };
+  if (p.share < 0.85 || swapped || unknown) return { ...out, state: 'partial', need: 0 };
+  return { ...out, state: p.kcal < lo - NEAR ? 'low' : p.kcal > hi + NEAR ? 'high' : target.prot && p.prot < target.prot[0] * p.share * 0.85 ? 'short' : 'fit' };
+}
+// Journée notée face au repère : null sans note ; unknown : un repas n'est pas estimé ; open : la journée n'est pas complète, on ne compare pas.
+// L'écart ne se dit que si l'incertitude des notes ne suffit pas à l'expliquer. Petit-déjeuner facultatif : deux repas suffisent, une fois la journée finie.
+export function dayFit(t, target, isToday) {
+  if (!t.count) return null; if (t.unknown) return 'unknown'; if (!target) return null;
+  if (t.lo > target.hi) return 'high'; if (!(t.mains === 3 || (t.mains === 2 && (!isToday || t.dinner)))) return 'open';
+  return t.hi < target.lo ? 'low' : 'around';
 }
 // Compléments simples quand les menus sont en dessous du repère : on ajoute, on ne retire jamais
 export const EXTRAS = [['pain-blanc', 60], ['pomme', 145], ['yaourt', 125], ['banane', 105], ['amandes', 25], ['fromage-blanc', 150], ['comte', 30], ['noix', 25]].map(([id, g]) => ({ food: FOOD[id], g, kcal: Math.round((CIQUAL[id][0] * g) / 100 / 10) * 10, prot: (CIQUAL[id][1] * g) / 100 }));

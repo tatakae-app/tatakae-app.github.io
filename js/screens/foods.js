@@ -189,7 +189,7 @@ export const addEntry = (date, slot, e) => updateDay(date, (x) => { x.food = [..
 let calc = null;
 export function calcView() {
   if (!numbersOn()) return page(banner({ tone: 'peach', back: 'nutrition', title: 'Calculer un aliment' }), `<div class="narrow">${sec('Chiffres masqués', `<p class="muted">Ce calcul n’est pas affiché ${numbersBlocked() ? 'dans ta situation' : 'parce que tu as masqué les calories'}. Le suivi, les plats et les portions marchent aussi sans chiffres.</p><a class="btn secondary block" style="margin-top:var(--sp-4)" href="#/nutrition/journal">Mon suivi</a>`)}</div>`);
-  const amount = (food) => amountSheet(food, { meals: true, okLabel: 'Ajouter à mon suivi', onOk: async (e, { slot }) => { await addEntry(today(), slot, e); toast(`Ajouté : ${LONG[slot].toLowerCase()}`); app.refresh(); } });
+  const amount = (food) => amountSheet(food, { meals: true, okLabel: 'Ajouter à mon journal', onOk: async (e, { slot }) => { await addEntry(today(), slot, e); toast(`Ajouté : ${LONG[slot].toLowerCase()}`); app.refresh(); } });
   calc = finder({ id: 'cal', dishes: false, recipes: false, onFood: amount, onLabel: (n) => labelSheet(n, { onDone: amount }) });
   return page(banner({ tone: 'peach', back: 'nutrition', title: 'Calculer un aliment', sub: 'Cherche, indique le poids, lis le résultat.' }), `<div class="split"><div>${sec('', calc.html())}</div><div>
     ${sec('Cru ou cuit ?', '<p class="muted">Le riz et les pâtes gonflent en cuisant, la viande perd de l’eau. Choisis la ligne qui correspond au moment où tu pèses : « cru » avant cuisson, « cuit » après.</p>')}

@@ -189,7 +189,7 @@ export const sessionActions = {
       <div class="stack-sm" style="margin-top:var(--sp-4)"><button class="btn ${l.length ? 'secondary' : ''} block" data-a="make">${icon('plus')} Écrire une nouvelle séance</button><a class="btn secondary block" href="#/sport/activite" data-a="act">Noter seulement une durée</a></div><p class="hint" style="margin-top:var(--sp-3)">Pour une nouvelle séance : ajoute tes exercices, puis touche « C’est déjà fait ».</p>`,
       actions: { pick: (el) => { sh.close(); alreadySheet(find(el.dataset.id), () => app.go('sport/historique')); }, make: () => { sh.close(); infoSheet(); }, act: () => { sh.close(); app.go('sport/activite'); } } });
   },
-  sesShort(el) { shortSheet(el.dataset.id); },
+  sesShort(el) { shortSheet(el.dataset.id, Number(el.dataset.m) || null); },
   async sesDup(el) { const s = find(el.dataset.id); const rec = await putSession({ ...s, id: uid(), name: `${s.name} (copie)`, fav: false, createdAt: Date.now(), items: s.items.map((i) => ({ ...i, uid: uid() })) }); toast('Séance dupliquée'); app.go(`sport/modele/${rec.id}`); },
   async sesDel(el) {
     if (!(await confirmSheet({ title: 'Supprimer cette séance ?', message: 'Les entraînements déjà faits restent dans ton historique.', confirm: 'Supprimer', danger: true }))) return;

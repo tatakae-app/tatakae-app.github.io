@@ -13,7 +13,7 @@ export const MODULES = {
   besoins: { label: 'Objectifs alimentaires', sub: 'Repères d’énergie et point d’étape', icon: 'target', tone: 'coral' },
   seances: { label: 'Programmes sportifs', sub: 'Séances prévues dans la semaine', icon: 'dumbbell', tone: 'coral' },
   activite: { label: 'Objectif d’activité', sub: 'Nombre de séances par semaine', icon: 'sport', tone: 'sun' },
-  quotidien: { label: 'Eau, check-ins et habitudes', sub: 'Les petits objectifs du quotidien', icon: 'drop', tone: 'sky' },
+  quotidien: { label: 'Eau, ressentis et habitudes', sub: 'Les petits objectifs du quotidien', icon: 'drop', tone: 'sky' },
 };
 export const MODS = Object.keys(MODULES);
 

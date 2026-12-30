@@ -100,7 +100,7 @@ function performances(workouts) {
 function weekMore(query) {
   if (query?.du && weekStart(query.du) !== weekStart(today())) return '';
   const sum = weekSummary(today(), { days: ctx.days, workouts: ctx.workouts, profile: state.profile, goals: state.weeklyGoals }); const g = sum.goals; // ramenés aux jours sans pause
-  return dash(cell(6, 12, sec('Objectifs de la semaine', [['sessions', 'Séances ou activités', sum.sessions, 'var(--coral)'], ['checkins', 'Check-ins', sum.checkins, 'var(--sage)'], ['waterDays', 'Jours bien hydratés', sum.waterDays, 'var(--water)']].map(([k, l, v, c]) => `
+  return dash(cell(6, 12, sec('Objectifs de la semaine', [['sessions', 'Séances ou activités', sum.sessions, 'var(--coral)'], ['checkins', 'Ressentis notés', sum.checkins, 'var(--sage)'], ['waterDays', 'Jours bien hydratés', sum.waterDays, 'var(--water)']].map(([k, l, v, c]) => `
         <div class="goal" style="--c:${c}"><div class="row between"><span>${l}</span><span class="num">${g[k] == null ? `${v}, en pause` : `${v} sur ${g[k]}`}</span></div>${g[k] == null ? '' : bar(v / g[k])}</div>`).join(''), { link: '<a class="link" href="#/reglages">Ajuster</a>' })), cell(6, 12, stepsCard(ctx.days)));
 }
 

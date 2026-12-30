@@ -87,7 +87,7 @@ const versus = (v) => `<div class="vs">${v.map(([t, x]) => `<div><b>${T(t)}</b><
 const time = (l) => `<ol class="tl">${l.map(([w, x]) => `<li><b>${T(w)}</b><span>${T(x)}</span></li>`).join('')}</ol>`;
 function quiz(l) {
   const [ask, opts, ok, why] = l.quiz; const a = ans[l.id];
-  return `<section class="sec quiet" id="bd-quiz"><h2>Une question, si tu veux</h2><p style="margin:var(--sp-3) 0 var(--sp-3)">${T(ask)}</p><div class="stack-sm">${opts.map((o, i) => `<button class="opt ${a != null && i === ok ? 'ok' : ''}" data-a="bdQuiz" data-id="${l.id}" data-v="${i}" aria-pressed="${a === i}">${T(o)}${a != null && i === ok ? icon('check') : ''}</button>`).join('')}</div>${a != null ? `<p role="status" style="margin:var(--sp-3) 0 0"><b>${a === ok ? 'C’est ça.' : 'Pas tout à fait.'}</b> ${T(why)}</p>` : ''}</section>`;
+  return `<section class="sec quiet" id="bd-quiz"><h2>Une question, si tu veux</h2><p style="margin:var(--sp-3) 0 var(--sp-3)">${T(ask)}</p><div class="stack-sm">${opts.map((o, i) => `<button class="qz ${a != null && i === ok ? 'ok' : ''}" data-a="bdQuiz" data-id="${l.id}" data-v="${i}" aria-pressed="${a === i}">${T(o)}${a != null && i === ok ? icon('check') : ''}</button>`).join('')}</div>${a != null ? `<p role="status" style="margin:var(--sp-3) 0 0"><b>${a === ok ? 'C’est ça.' : 'Pas tout à fait.'}</b> ${T(why)}</p>` : ''}</section>`;
 }
 function recipes(kind) { // les recettes de l'app, faisables avec le matériel et les goûts notés
   const k = kind === 'protein' ? 'prot' : 'fib'; const l = RECIPES.filter((r) => r.kind.includes('meal') && isFor(r, P())).map((r) => ({ r, n: recipeNut(r.id)?.[k] || 0 })).sort((a, b) => b.n - a.n).slice(0, 5);

@@ -64,7 +64,7 @@ export function dishView(id, query = {}) {
     ${from && cur.items.some((x) => x.b != null) ? sec('Préparer', `${notes(from, cur).map((x) => `<p class="${x.warn ? 'note' : 'muted'}" style="margin:0 0 var(--sp-2)">${x.warn ? icon('info') : ''}<span>${esc(x.text)}</span></p>`).join('')}<a class="txt-btn" href="#/nutrition/recette/${from.id}?p=${Math.min(12, cur.servings)}">Voir les étapes de la recette${icon('right')}</a>`) : ''}
     ${sec('', `<details class="more" style="margin:0;border:0"><summary>Peser le plat terminé, facultatif</summary><p class="muted">Si tu connais le poids du plat une fois cuit, tu pourras noter ta part en grammes.</p><div class="field"><label for="ds-w">Poids du plat terminé (g)</label><input id="ds-w" class="input" inputmode="decimal" autocomplete="off" data-c="dsCooked" value="${esc(inp(cur.cooked))}"></div></details>`)}</div>
     <div>${sec('Valeurs nutritionnelles', `<div id="ds-tot" aria-live="polite">${totals()}</div>`)}
-    ${sec('', `${cur.items.length ? `<button class="btn block" data-a="dsEat">${icon('bowl')} Ajouter à mon suivi</button>` : ''}${saved && cur.items.length ? `<button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="planThis" data-id="${cur.id}">${icon('calendar')} Mettre au menu</button>` : ''}
+    ${sec('', `${cur.items.length ? `<button class="btn block" data-a="dsEat">${icon('bowl')} Ajouter à mon journal</button>` : ''}${saved && cur.items.length ? `<button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="planThis" data-id="${cur.id}">${icon('calendar')} Mettre au menu</button>` : ''}
       ${saved ? `<div class="row wrap" style="gap:0 var(--sp-4);margin-top:var(--sp-2)"><button class="txt-btn" data-a="dsFav" aria-pressed="${isFav(cur.id)}">${icon('star')} ${isFav(cur.id) ? 'Dans tes favoris' : 'Ajouter aux favoris'}</button><button class="txt-btn" data-a="dsCopy">${icon('plus')} Dupliquer</button><button class="txt-btn" data-a="dsKill">${icon('trash')} Supprimer</button></div><p class="hint">Enregistré sur cet appareil à chaque modification.</p>`
     : from ? `<button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="dsSave">${icon('check')} Enregistrer dans mes plats</button>` : '<p class="hint">Le plat s’enregistre dès le premier ingrédient.</p>'}`)}</div></div>`);
 }
@@ -93,7 +93,7 @@ export function dishSheet(dish, { entry, okLabel = 'Ajouter', onOk, onDel, meals
 }
 
 // Noter un plat dans la journée, depuis n'importe quel écran
-export const eatDish = (dish) => dishSheet(dish, { meals: true, okLabel: 'Ajouter à mon suivi', onOk: async (e, slot) => { await addEntry(today(), slot, e); toast(`Ajouté : ${LONG[slot].toLowerCase()}`); app.refresh(); } });
+export const eatDish = (dish) => dishSheet(dish, { meals: true, okLabel: 'Ajouter à mon journal', onOk: async (e, slot) => { await addEntry(today(), slot, e); toast(`Ajouté : ${LONG[slot].toLowerCase()}`); app.refresh(); } });
 
 export const dishActions = {
   dsAdd: () => pickIngredient(null),
@@ -108,11 +108,11 @@ export const dishActions = {
   dsWords: () => describeSheet({ title: 'Décrire mon plat', okLabel: 'Créer le plat', onDone: async (rows) => { cur = fresh(); addWords(rows); await save(); app.go(`nutrition/plat/${encodeURIComponent(cur.id)}`); } }),
   dsWordsHere: () => describeSheet({ title: 'Décrire les ingrédients', okLabel: 'Ajouter au plat', onDone: async (rows) => { addWords(rows); await save(); app.refresh(); } }),
   async dsSave() { await save(); toast('Enregistré dans tes plats'); app.refresh(); },
-  dsEat() { dishSheet(cur, { meals: true, okLabel: 'Ajouter à mon suivi', onOk: async (e, slot) => { await save(); await addEntry(today(), slot, e); toast(`Ajouté : ${LONG[slot].toLowerCase()}`); app.refresh(); } }); },
+  dsEat() { dishSheet(cur, { meals: true, okLabel: 'Ajouter à mon journal', onOk: async (e, slot) => { await save(); await addEntry(today(), slot, e); toast(`Ajouté : ${LONG[slot].toLowerCase()}`); app.refresh(); } }); },
   async dsFav() { await toggleFav(cur.id); app.refresh(); },
   async dsCopy() { cur = { ...copyOf(cur), id: `d:${uid()}`, name: `${cur.name || 'Plat sans nom'} (copie)`, at: Date.now() }; await save(); toast('Copie créée'); app.refresh(); },
   async dsKill() {
-    if (!await confirmSheet({ title: 'Supprimer ce plat ?', message: 'Il disparaît de tes plats et des repas à venir où tu l’avais prévu. Les repas déjà notés dans ton suivi gardent leurs valeurs.', confirm: 'Supprimer', danger: true })) return;
+    if (!await confirmSheet({ title: 'Supprimer ce plat ?', message: 'Il disparaît de tes plats et des repas à venir où tu l’avais prévu. Les repas déjà notés dans ton journal gardent leurs valeurs.', confirm: 'Supprimer', danger: true })) return;
     const id = cur.id; const name = cur.name || 'Plat sans nom'; const t = today();
     for (const p of await allPlans()) { let hit = false; // à venir : la case se libère ; passé ou déjà noté : le nom reste
       for (const [d, slots] of Object.entries(p.days)) for (const [s, m] of Object.entries(slots)) if (m?.r === id) { hit = true; if (d >= t && !(await getDay(d)).meals?.[s]) delete slots[s]; else m.text = name; }

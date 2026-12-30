@@ -19,7 +19,7 @@ import { traits } from './library.js';
 import { timeOf } from '../data/gear.js';
 import { buildSession, estimateMinutes } from '../data/workouts.js';
 import { slotState } from './program.js';
-import { prog, moveSlot, slot } from './programday.js';
+import { prog, moveSlot, slot, freeDays } from './programday.js';
 import * as run from './run.js';
 import * as walk from './walk.js';
 
@@ -44,6 +44,8 @@ export function plannedItems(date, workouts) {
 }
 // Prochain jour sans rien de prévu, dans les quatre jours
 function freeDay(from, workouts) { for (let i = 1; i <= 4; i++) { const d = addDays(from, i); if (!plannedItems(d, workouts).length && !paused('seances', d)) return d; } return null; }
+// Jour libre où reporter la séance du jour ; null s'il n'y en a pas. Le programme ne se déplace que dans sa semaine.
+export const postponeTo = (workouts) => (prog() && slot(now()) ? freeDays(now(), workouts).find((x) => x.d > now() && !x.taken && !x.run)?.d || null : freeDay(now(), workouts));
 function missedCount(workouts, t) { let n = 0; for (let i = 1; i <= 14; i++) { const d = addDays(t, -i); if (plannedWorkout(d, state.profile) && !workouts.some((w) => w.date === d)) n++; } return n; }
 
 export async function coachNow({ days = null, workouts = null } = {}) {

@@ -147,11 +147,11 @@ export async function shoppingView() {
   const c = await load(); if (c.month) return monthListView(c, scopeBar(c)); const { list, tot } = c; const vis = list.lines.filter((l) => l.status === 'buy' || l.status === 'done');
   const check = list.lines.filter((l) => l.status === 'check'); const have = list.lines.filter((l) => l.status === 'have');
   const total = tot.buy + tot.done; const near = list.families;
-  return page(banner({ tone: 'sage', back: 'nutrition', title: 'Courses', sub: total ? `${tot.done} article${tot.done > 1 ? 's' : ''} sur ${total} acheté${tot.done > 1 ? 's' : ''}` : '' }), `
+  return page(banner({ tone: 'sage', back: 'nutrition', title: 'Mes courses', sub: total ? `${tot.done} article${tot.done > 1 ? 's' : ''} sur ${total} acheté${tot.done > 1 ? 's' : ''}` : '' }), `
     ${pauseNote(['courses', 'menus'], 'Les jours en pause ne demandent aucun achat. Tu peux toujours ajouter des articles.')}
-    <section class="sec">${budgetBlock(c)}</section>
+    ${c.budget.amount ? `<section class="sec">${budgetBlock(c)}</section>` : ''}
     <section class="sec">${scopeBar(c)}<p class="hint" style="margin:var(--sp-3) 0 0">Pour les repas ${c.dates.length ? `du ${rangeLabel(c.dates, true)}` : 'de cette période'}. ${shopHint(c.dates)}</p></section>
-    <section class="sec"><div class="sec-h"><h2>Ma liste</h2><a class="link" href="#/nutrition/placards">Ce que j’ai déjà</a></div>
+    <section class="sec"><div class="sec-h"><h2>Ma liste</h2><a class="link" href="#/nutrition/placards">Mes placards</a></div>
       ${tot.buy + check.length ? `<p class="num" style="margin:calc(-1 * var(--sp-1)) 0 var(--sp-3)"><b>${about(tot.all)}</b> à prévoir pour cette liste${check.length ? `, dont ${about(tot.check)} à vérifier chez toi` : ''}${tot.unknown + tot.checkUnknown ? `. ${many(tot.unknown + tot.checkUnknown, 'produit')} sans prix connu, à ajouter` : ''}.</p>` : ''}
       <div class="row" style="max-width:480px"><input id="extra" class="input grow" placeholder="Ex. 6 œufs, 500 g de riz" aria-label="Ajouter un article" autocomplete="off">
         <button class="icon-btn solid" data-a="shAdd" aria-label="Ajouter">${icon('plus')}</button></div>
@@ -161,6 +161,7 @@ export async function shoppingView() {
     ${check.length ? sec('À vérifier dans tes placards', `<p class="hint" style="margin:calc(-1 * var(--sp-2)) 0 var(--sp-2)">Comptés dans la prévision tant que tu n’as pas répondu${tot.check ? ` (${about(tot.check)})` : ''}.</p>${check.map((l) => `<div class="shop-item"><button class="shop-main" data-a="shItem" data-k="${esc(l.key)}"><span class="grow"><span class="shop-name">${esc(l.name)}</span><span class="hint">${esc([packLabel(l.id, l.buy, l.u), l.cost != null ? about(l.cost) : l.buy ? 'prix inconnu' : ''].filter(Boolean).join(', '))}</span></span></button>
       <button class="chip" data-a="shHave" data-k="${esc(l.key)}">J’en ai</button><button class="chip" data-a="shWant" data-k="${esc(l.key)}">À acheter</button></div>`).join('')}`) : ''}</div>
     ${storeLine(advice())}
+    ${c.budget.amount ? '' : `<section class="sec">${budgetBlock(c)}</section>`}
     <section class="sec">${sourceNote()}
       <div class="row wrap" style="margin-top:var(--sp-2);gap:var(--sp-1) var(--sp-4)"><a class="txt-btn" href="#/nutrition/epicerie">Épicerie asiatique</a>${have.length ? `<button class="txt-btn" data-a="shShowHave" aria-expanded="${showHave}">${many(have.length, 'produit')} déjà chez toi</button>` : ''}
       ${list.gone.length ? `<button class="txt-btn" data-a="shRestore">Remettre ${many(list.gone.length, 'article retiré', 'articles retirés')}</button>` : ''}
@@ -206,7 +207,7 @@ function itemSheet(key) {
     del: async () => { sheet.close(); await edit((s) => { s.extras = s.extras.filter((e) => !(first.extras || []).some((x) => x.id === e.id)); if (first.uses.length) s.removed = { ...(s.removed || {}), [key]: true }; if (s.bought) delete s.bought[key]; }); toast('Retiré de la liste'); },
   } });
 }
-async function haveIt(key) { const l = lineOf(key); await savePantry({ ...state.pantry, [key]: { name: l.name, qty: null, at: Date.now() } }); toast('Noté dans Ce que j’ai déjà'); app.refresh(); }
+async function haveIt(key) { const l = lineOf(key); await savePantry({ ...state.pantry, [key]: { name: l.name, qty: null, at: Date.now() } }); toast('Noté dans Mes placards'); app.refresh(); }
 
 // ---------------- Budget ----------------
 function budgetSheet() {
@@ -277,7 +278,7 @@ export async function pantryView() {
   const bought = [...left.keys()].filter((k) => !mine(k)); const other = Object.keys(p).filter((k) => !known.has(k) && mine(k));
   const chip = (id) => { const x = p[id]; return `<button class="chip" data-a="paTap" data-k="${esc(id)}" aria-pressed="${!!mine(id)}">${esc(ING[id]?.n || x?.name || id)}${mine(id) && x.qty != null ? ` <span class="num">${left.has(id) ? esc(showQty(left.get(id), u(id))) : 'fini\u00a0?'}</span>` : ''}</button>`; };
   const nameOf = (k) => ING[k]?.n || p[k]?.name || cur.plan?.shopping?.bought?.[k]?.name || k.replace(/^x:|\|.*$/g, '');
-  return page(banner({ tone: 'sage', back: 'nutrition/courses', title: 'Ce que j’ai déjà', sub: 'Déduit de tes courses, pour ne rien acheter en double.' }), `
+  return page(banner({ tone: 'sage', back: 'nutrition/courses', title: 'Mes placards', sub: 'Déduit de tes courses, pour ne rien acheter en double.' }), `
     <section class="sec"><div class="row" style="max-width:480px"><input id="pa-new" class="input grow" placeholder="Ex. 300 g de riz" aria-label="Ajouter un aliment" autocomplete="off"><button class="icon-btn solid" data-a="paAdd" aria-label="Ajouter">${icon('plus')}</button></div>
       <p class="hint" style="margin-top:var(--sp-3)">Touche un aliment pour l’ajouter ou corriger la quantité. Sans quantité, TATAKAE considère que tu en as assez. Avec une quantité, il retire ce que tes repas prévus utilisent : c’est une estimation, à corriger quand tu veux.</p></section>
     ${bought.length ? sec('Reste estimé de tes achats', `<p class="hint" style="margin:calc(-1 * var(--sp-2)) 0 var(--sp-3)">D’après ce que tu as coché et les repas prévus depuis.</p><div class="chips wrap">${bought.map((k) => `<button class="chip" data-a="paFix" data-k="${esc(k)}">${esc(nameOf(k))}${Number.isFinite(left.get(k)) ? ` <span class="num">${esc(showQty(left.get(k), u(k)))}</span>` : ''}</button>`).join('')}</div>`) : ''}
@@ -309,7 +310,7 @@ export async function composeView(query = {}) {
       <div class="row between"><b>Nombre de personnes</b><div class="stepper"><button data-a="coPeople" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${p.people || 1}</span><button data-a="coPeople" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div></section>
     ${sec('Repas hors de chez toi', `<p class="muted">${outs ? `${many(outs, 'repas', 'repas')} au CROUS, à l’extérieur ou libre${outs > 1 ? 's' : ''} : rien à acheter pour ${outs > 1 ? 'eux' : 'lui'}.` : 'CROUS, restaurant, famille… Indique-les pour ne rien acheter en trop.'}</p><a class="txt-btn" href="#/nutrition/planning">Modifier dans le planning${icon('right')}</a>`)}
     ${sec('Options', `${[['coBreakfast', 'Petits-déjeuners', '', p.breakfast], ['coSnacks', 'Collations', '', p.snacks], ['coDesserts', 'Un dessert au déjeuner et au dîner', '', p.desserts], ['coTier', 'Compter en premiers prix', 'Sinon, au prix médian, marques comprises.', draft.tier === 'eco']].map(([k, l, s, on]) => `<div class="row between" style="padding:var(--sp-2) 0"><div class="grow"><b>${l}</b>${s ? `<div class="hint">${s}</div>` : ''}</div>${switchInput(k, on, l)}</div>`).join('')}
-      <a class="txt-btn" href="#/nutrition/placards">Ce que j’ai déjà : ${many(Object.values(state.pantry).filter((x) => x.qty !== 0).length, 'aliment')}${icon('right')}</a>`)}
+      <a class="txt-btn" href="#/nutrition/placards">Mes placards : ${many(Object.values(state.pantry).filter((x) => x.qty !== 0).length, 'aliment')}${icon('right')}</a>`)}
     <button class="btn block" style="margin-top:var(--sp-3)" data-a="coGo" data-m="adapt">Partir de mes menus prévus</button><button class="btn block secondary" style="margin-top:var(--sp-3)" data-a="coGo" data-m="fresh">Partir de zéro</button></div>
     <div id="offer">${offer ? offerView(c) : ''}</div></div>`);
 }

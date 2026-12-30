@@ -1,16 +1,17 @@
 // Planning de la semaine, repas à l'extérieur et dépenses alimentaires.
-import { state, getWeekPlan, savePlan, saveProfile, getDay, updateDay, allPlans, regenerateWeekPlan } from '../core/state.js';
+import { state, getWeekPlan, savePlan, saveProfile, saveSettings, getDay, updateDay, allPlans, regenerateWeekPlan } from '../core/state.js';
 import { today, addDays, weekDays, weekStart, dayName, dayShort, parse, jsDay, monthName } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { esc, toast, openSheet, confirmSheet, bar } from '../core/ui.js';
-import { R, SLOTS, MEAL_OF } from '../data/recipes.js';
+import { R, SLOTS, MEAL_OF, isFor, inSeason } from '../data/recipes.js';
 import { purchases, candidates } from '../core/shopping.js';
 import { PLACES, COSTS, placeOf, statusOf, goOut, comeHome, mealSpending } from '../core/meals.js';
 import { money, num, fillerFor } from './shopping.js';
 import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
+import { varietyIdea } from '../core/mix.js';
 import { app } from '../app.js';
 
 let next = false;    // semaine prochaine
@@ -70,17 +71,25 @@ export async function outsideSheet(date, slot, { swap } = {}) {
 // ---------------- Planning ----------------
 const crousDays = (plan, days, slot) => days.filter((d) => placeOf(plan.days[d]?.[slot]) === 'crous').map(jsDay);
 const same = (a = [], b = []) => a.length === b.length && a.every((x) => b.includes(x));
+// Une idée de variété par semaine, tirée des menus prévus (js/core/mix.js). Elle se refuse, et rien ne change sans la personne.
+function varietySec(plan, days) {
+  const id = weekStart(days[0]); if (state.settings.varietyOff === id || paused('menus')) return ''; const x = varietyIdea(plan, days, (r) => isFor(r, state.profile) && inSeason(r, days[0])); if (!x) return '';
+  return sec('Une idée pour varier', `<p class="muted">${x.text}</p>${x.recipes.length ? `<div class="list">${x.recipes.map((r) => `<a class="list-item" href="#/nutrition/recette/${r.id}">${plate(r.id)}<span class="grow"><span class="nm">${esc(r.name)}</span><br><span class="subtle num">${r.time} min</span></span>${icon('right', 'chev')}</a>`).join('')}</div>` : ''}<p class="hint">Repère de Manger Bouger, pas une règle. Tes menus restent comme tu les as choisis.</p><button class="txt-btn" data-a="plVar" data-v="${id}">Pas cette semaine</button>`, { cls: 'quiet' });
+}
 export async function planningView() {
   const t = today(); const ref = next ? addDays(t, 7) : t; const days = weekDays(ref); const plan = awake(await getWeekPlan(ref)); const recs = Object.fromEntries(await Promise.all(days.map(async (d) => [d, await getDay(d)])));
   const e = state.profile.eatOut || {}; const L = crousDays(plan, days, 'lunch'); const D = crousDays(plan, days, 'dinner'); const any = L.length + D.length; const habit = (e.lunch || []).length + (e.dinner || []).length; const kept = same(L, e.lunch) && same(D, e.dinner);
   const chips = (s) => days.map((d) => `<button class="chip" data-a="plCrous" data-d="${d}" data-s="${s}" aria-pressed="${placeOf(plan.days[d]?.[s]) === 'crous'}" ${d < t ? 'disabled style="opacity:.45"' : ''} aria-label="${dayName(d)}, ${SLOTS[s].long.toLowerCase()} au CROUS">${dayShort(d)}</button>`).join('');
-  return page(banner({ tone: 'sage', back: 'nutrition', title: 'Planning', sub: 'Il s’adapte à ta semaine. Touche un repas pour le changer.' }), `
+  const past = days.filter((d) => d < t); const dayCard = (d) => sec(`${dayName(d)} ${parse(d).getDate()}${d === t ? ', aujourd’hui' : ''}${paused('menus', d) ? ', en pause' : ''}`, ORDER.map((s) => { const m = plan.days[d]?.[s]; const log = recs[d].meals?.[s]; if (!m && !log && (MEAL_OF[s] || s === 'breakfast' ? MEAL_OF[s] || !state.profile.breakfast : s === 'snack' && !state.profile.snacks)) return '';
+      return `<button class="line pl-line" data-a="${MEAL_OF[s] ? 'dessert' : 'outside'}" data-d="${d}" data-s="${s}">${R[m?.r] ? plate(m.r) : emptyPlate()}<span class="grow"><span class="subtle">${SLOTS[s].label}</span><span class="nm">${esc(log?.status === 'other' ? log.text || 'Autre chose' : mealName(m) === statusOf(m, log).label ? 'Rien à préparer' : mealName(m))}</span></span>${tag(m, log)}</button>`; }).join(''));
+  return page(banner({ tone: 'sage', back: 'nutrition', title: 'Mes menus', sub: 'Ils s’adaptent à ta semaine. Touche un repas pour le changer.' }), `
     <section class="sec"><div class="segmented" style="max-width:480px"><button data-a="plWeek" data-v="0" aria-pressed="${!next}">Cette semaine</button><button data-a="plWeek" data-v="1" aria-pressed="${next}">Semaine prochaine</button></div></section>
+    <div class="shop-cols">${days.filter((d) => d >= t).map(dayCard).join('')}</div>
     ${sec('Je mange au CROUS', `<div class="label" style="margin-bottom:var(--sp-2)">Le midi</div><div class="chips wrap" style="margin-bottom:var(--sp-4)">${chips('lunch')}</div><div class="label" style="margin-bottom:var(--sp-2)">Le soir</div><div class="chips wrap">${chips('dinner')}</div>
       ${kept && habit ? '<p class="hint" style="margin-top:var(--sp-3)">Repris chaque semaine. Tu peux changer un jour sans perdre cette habitude.</p><button class="txt-btn" data-a="plForget">Ne plus reprendre</button>'
         : any ? '<button class="txt-btn" style="margin-top:var(--sp-2)" data-a="plKeep">Reprendre ces jours chaque semaine</button>' : habit ? '<button class="txt-btn" style="margin-top:var(--sp-2)" data-a="plForget">Oublier mes jours habituels</button>' : ''}`)}
-    <div class="shop-cols">${days.map((d) => sec(`${dayName(d)} ${parse(d).getDate()}${d === t ? ', aujourd’hui' : ''}${paused('menus', d) ? ', en pause' : ''}`, ORDER.map((s) => { const m = plan.days[d]?.[s]; const log = recs[d].meals?.[s]; if (!m && !log && (MEAL_OF[s] || s === 'breakfast' ? MEAL_OF[s] || !state.profile.breakfast : s === 'snack' && !state.profile.snacks)) return '';
-      return `<button class="line pl-line" data-a="${MEAL_OF[s] ? 'dessert' : 'outside'}" data-d="${d}" data-s="${s}">${R[m?.r] ? plate(m.r) : emptyPlate()}<span class="grow"><span class="subtle">${SLOTS[s].label}</span><span class="nm">${esc(log?.status === 'other' ? log.text || 'Autre chose' : mealName(m) === statusOf(m, log).label ? 'Rien à préparer' : mealName(m))}</span></span>${tag(m, log)}</button>`; }).join(''))).join('')}</div>
+    ${past.length ? `<section class="sec quiet"><details class="fold"><summary><span>${past.length > 1 ? 'Les jours passés' : 'Le jour passé'}</span>${icon('right', 'chev')}</summary><div class="past">${past.map(dayCard).join('')}</div></details></section>` : ''}
+    ${varietySec(plan, days)}
     <section class="sec"><div class="row wrap" style="gap:var(--sp-1) var(--sp-4)"><a class="txt-btn" href="#/nutrition/courses">Ma liste de courses${icon('right')}</a><a class="txt-btn" href="#/reglages/pause">Je pars quelques jours${icon('right')}</a><a class="txt-btn" href="#/nutrition/depenses">Mes dépenses${icon('right')}</a></div></section>`);
 }
 
@@ -97,10 +106,11 @@ export async function spendingView() {
     ${sec('Tout compris', `<div class="row between" style="margin-bottom:var(--sp-3)"><span class="muted">${goal ? `Repère : ${money(goal)} par mois` : 'Total du mois'}</span><b class="num" style="font-size:var(--fs-title)">${money(total)}</b></div>${goal ? `${bar(total / goal)}<p class="hint" style="margin-top:var(--sp-2)">${total <= goal ? `Il reste ${money(goal - total)}.` : `${money(total - goal)} au-dessus du repère. Les mois ne se ressemblent pas, tu peux l’ajuster.`}</p>` : ''}
       <div class="input-row" style="margin-top:var(--sp-4)"><div class="field"><label for="sp-g">Budget global par mois (€)</label><input id="sp-g" class="input" inputmode="decimal" placeholder="Facultatif" data-c="spMoney" data-k="foodBudget" value="${goal ? esc(String(goal).replace('.', ',')) : ''}"></div>
       <div class="field"><label for="sp-c">Prix habituel au CROUS (€)</label><input id="sp-c" class="input" inputmode="decimal" placeholder="Facultatif" data-c="spMoney" data-k="crousPrice" value="${state.profile.crousPrice == null ? '' : esc(String(state.profile.crousPrice).replace('.', ','))}"></div></div>
-      <p class="hint">Le budget courses reste à part : les repas au CROUS, au restaurant ou commandés n’y entrent jamais. Pour noter le prix d’un repas, touche-le dans le planning.</p><a class="txt-btn" href="#/nutrition/planning">Ouvrir le planning${icon('right')}</a>`)}</div>`);
+      <p class="hint">Le budget courses reste à part : les repas au CROUS, au restaurant ou commandés n’y entrent jamais. Pour noter le prix d’un repas, touche-le dans « Mes menus ».</p><a class="txt-btn" href="#/nutrition/planning">Ouvrir le planning${icon('right')}</a>`)}</div>`);
 }
 
 export const planningActions = {
+  async plVar(el) { await saveSettings({ varietyOff: el.dataset.v }); toast('D’accord, on n’en parle plus cette semaine'); app.refresh(); },
   plWeek(el) { next = el.dataset.v === '1'; app.refresh(); },
   async plCrous(el) {
     const { d, s } = el.dataset; const plan = await getWeekPlan(d);

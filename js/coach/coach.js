@@ -3,15 +3,17 @@
 import { load } from '../core/body.js';
 import { sleepOf } from '../integrations/health.js';
 import { state, allDays, allWorkouts, allPlans, allMeasurements, getDay, getWeekPlan } from '../core/state.js';
-import { today, addDays } from '../core/dates.js';
+import { today, addDays, dayName } from '../core/dates.js';
 import { icon } from '../core/icons.js';
-import { esc, openSheet } from '../core/ui.js';
+import { esc, openSheet, toast } from '../core/ui.js';
 import { weekSummary, plannedWorkout, daysAway } from '../core/stats.js';
 import { awake } from '../core/meals.js';
 import { activeInjuries } from '../data/injuries.js';
 import { activeProvider } from './providers.js';
 import { QUICK_QUESTIONS } from './engine.js';
-import { coachNow } from '../core/coachday.js';
+import { coachNow, postponeTo, moveSession, undoMove, keepPlan, applied } from '../core/coachday.js';
+import { shortSheet } from '../screens/sessions.js';
+import { app } from '../app.js';
 
 const memory = {}; // sujet de la question précédente (« et demain ? »)
 const history = []; // conversation de la session (non sauvegardée)
@@ -41,7 +43,7 @@ export async function buildContext() {
 async function localData() {
   const t = today(); await getWeekPlan(t); // le menu de la semaine existe toujours
   const [days, workouts, day, plans, measurements] = await Promise.all([allDays(), allWorkouts(), getDay(t), allPlans(), allMeasurements()]);
-  return { days, workouts, day, plans: plans.map(awake), measurements, coach: await coachNow({ days, workouts }), lib: await load().catch(() => null) };
+  return { days, workouts, day, plans: plans.map(awake), measurements, coach: await coachNow({ days, workouts }), later: postponeTo(workouts), lib: await load().catch(() => null) };
 }
 
 export function openCoach() {
@@ -74,6 +76,15 @@ export function openCoach() {
     body,
     actions: {
       ask: (el) => ask(el.dataset.q),
+      // Choix proposés dans une réponse (engine.js, « choices ») : rien ne change sans ce geste
+      async cx(el) {
+        const { k, id, m, to } = el.dataset; const t = today();
+        if (k === 'go') { sheet.close(); app.go(id); return; } if (k === 'short') { sheet.close(); shortSheet(id, Number(m) || null); return; }
+        let said = 'D’accord, rien ne change.'; for (const h of history) h.html = h.html.replace(/<div class="cx.*?<\/div>/s, '');
+        if (k === 'keep') { said = 'D’accord, ta séance reste comme prévu.'; const l = await localData(); if (applied(l.coach)) await keepPlan(true); }
+        if (k === 'move') { await moveSession(t, to); const day = dayName(to).toLowerCase(); said = `Ta séance est reportée à ${day}. Rien n’est à rattraper.`; toast(`Séance reportée à ${day}`, 'calendar', { label: 'Annuler', run: async () => { await undoMove(to, t); app.refresh(); } }); }
+        history.push({ who: 'coach', html: `<p>${said}</p>` }); sheet.update(body); scrollEnd(); if (k !== 'no') app.refresh();
+      },
       send: () => { const i = document.getElementById('coach-q'); const v = i.value; i.value = ''; ask(v); },
     },
   });

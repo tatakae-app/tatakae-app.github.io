@@ -91,7 +91,7 @@ function lastSession(u, c) {
   const ids = [...new Set((w.ex || []).filter((i) => i.sets?.length).map((i) => i.ex))].filter((id) => EX[id]);
   const min = w.durationMin || w.minutes;
   return `${p(`${d ? 'Tu as noté' : 'Ta dernière séance'} : <b>${esc(w.title || 'Activité')}</b>, ${when(w.date)}${min ? `, ${Math.round(min)} min` : ''}.`)}
-    ${ids.length ? list(ids.slice(0, 5).map((id) => `${esc(EX[id].name)} : ${setsText(exHistory(id, [w])[0])}`)) : ''}${p(link('sport/historique', 'Voir l’historique'))}`;
+    ${ids.length ? list(ids.slice(0, 5).map((id) => `${esc(EX[id].name)} : ${setsText(exHistory(id, [w])[0])}`)) : ''}${p(link('sport/historique', 'Voir mes activités'))}`;
 }
 
 // ---------- Records ----------
@@ -192,11 +192,11 @@ function weekly(c) {
   const parts = [];
   parts.push(`<p>Voici ta semaine jusqu’ici :</p><ul>
     <li><b>${w.sessions}</b> ${w.sessions > 1 ? 'séances ou activités' : 'séance ou activité'}${of(w.goals.sessions)}</li>
-    <li><b>${w.checkins}</b> ${w.checkins > 1 ? 'check-ins' : 'check-in'}${of(w.goals.checkins)}</li>
+    <li><b>${w.checkins}</b> ${w.checkins > 1 ? 'ressentis notés' : 'ressenti noté'}${of(w.goals.checkins)}</li>
     <li><b>${w.waterDays}</b> ${w.waterDays > 1 ? 'jours' : 'jour'} avec l’objectif d’eau atteint${of(w.goals.waterDays)}</li></ul>`);
   if (c.avg14.energy != null) parts.push(`<p>Sur 14 jours, ton énergie moyenne est de <b>${fmt1(c.avg14.energy)}/5</b>${c.avg14.sleep != null ? ` et tu dors en moyenne <b>${fmt1(c.avg14.sleep)} h</b>` : ''}.</p>`);
   const done = Object.values(w.done).filter(Boolean).length;
-  parts.push(`<p>${done === 3 ? 'Tes trois objectifs de la semaine sont atteints.' : done ? 'Tu as déjà coché une partie de tes objectifs. Le reste n’est pas une obligation, c’est une possibilité.' : w.goals.sessions == null ? 'Tu es en pause : rien n’est attendu cette semaine.' : 'La semaine n’est pas finie, et une seule séance courte suffit à la rendre positive.'}</p>`);
+  parts.push(`<p>${done === 3 ? 'Tes trois objectifs de la semaine sont atteints.' : done ? 'Tu as déjà coché une partie de tes objectifs. Le reste n’est pas une obligation, c’est une possibilité.' : w.goals.sessions == null ? 'Tu es en pause : rien n’est attendu cette semaine.' : 'La semaine n’est pas finie. Une séance courte ou une marche reste possible si tu en as envie, et une semaine calme compte aussi.'}</p>`);
   return parts.join('');
 }
 
@@ -261,15 +261,24 @@ function comeback(c) {
     ${c.workouts.some((w) => (w.ex || []).some((i) => i.sets?.some((s) => s.kg))) ? '<p>Si tu utilises des charges, reprends plus léger que la dernière fois.</p>' : ''}
     <p>${link('seance/A/mini', 'Commencer par une séance minimale')} · ${link('reglages/objectifs', 'Baisser mon objectif cette semaine')}</p>`;
 }
+// Peu de temps : on part de la séance réellement prévue, et la personne choisit. Les quatre boutons sont traités par coach.js (« cx »).
+const choices = (l) => `<div class="cx row wrap">${l.filter(Boolean).map(([k, label, data = '']) => `<button class="btn small ${k === 'short' || k === 'go' ? '' : 'secondary'}" data-a="cx" data-k="${k}" ${data}>${label}</button>`).join('')}</div>`;
 function shortTime(u, c) {
-  const pw = plannedWorkout(today(), state.profile); const need = pw?.prog ? 0 : pw?.custom && !workoutsOn(today(), c.workouts).length ? minutesOf(pw.session.items) : 0;
-  if (need) {
-    const n = u.min || 10; const least = shortTimes(pw.session.items)[0]; const cut = least && n < need - 3; const tight = cut && n < least;
-    return `${p(`${n} minutes, ça compte. Aujourd’hui, tu as prévu <b>${esc(pw.name)}</b>, environ ${need} min.`)}${p(tight ? `En ${n} minutes, une petite marche convient mieux. Si tu trouves ${least} min, je peux garder ses exercices principaux, sans changer tes charges. ${link(`sport/modele/${pw.id}?min=${least}`, 'Voir la version courte')}` : cut ? `Je peux garder ses exercices principaux dans ton temps, sans changer tes charges. ${link(`sport/modele/${pw.id}?min=${n}`, 'Voir la version courte')}` : link(`sport/modele/${pw.id}`, 'Voir la séance'))}${tight ? p(link('sport/marche', 'Choisir une marche')) : note(`Autre option : une marche. ${link('sport/marche', 'Choisir une marche')}`)}`;
+  const pw = plannedWorkout(today(), state.profile); const n = u.min; const said = n ? `${n} minutes, ça compte.` : 'Tu as indiqué avoir peu de temps aujourd’hui.';
+  if (pw && !workoutsOn(today(), c.workouts).length) {
+    const items = pw.session?.items || []; const own = !!pw.custom || !!pw.prog; const need = pw.prog ? pw.minutes : own ? minutesOf(items) : null; const times = own ? shortTimes(items) : []; const least = times[0];
+    const fits2 = n && need && n >= need - 3; const size = n && n >= 15 ? 'short' : 'mini'; const tight = own && n && least && n < least; const can = !fits2 && (own ? !!least && !tight : true);
+    const where = pw.prog ? `programme/seance/${pw.date}` : own ? `sport/modele/${pw.id}` : `sport/seance/${pw.id}`;
+    const text = fits2 ? `Ta séance prévue, <b>${esc(pw.name)}</b>, tient dans ce temps.` : `Ta séance prévue est <b>${esc(pw.name)}</b>${need ? `, environ ${need} min` : ''}. ${can ? 'Sa version courte est disponible si tu souhaites l’utiliser : les exercices principaux, sans changer tes charges.' : tight ? `Sa version la plus courte demande ${least} min. En ${n} minutes, une petite marche convient mieux.` : pw.prog ? 'Tu peux la garder, ou toucher « Changer » dans sa fiche pour une autre durée.' : 'Tu peux la garder, ou la faire un autre jour.'}`;
+    return `${p(`${said} ${text}`)}${p(`${link(where, 'Voir la séance')} · ${link('sport/marche', 'Choisir une marche')}`)}${choices([can && (own ? ['short', 'Choisir la version courte', `data-id="${esc(pw.id)}" data-m="${n || ''}"`] : ['go', 'Choisir la version courte', `data-id="seance/${pw.id}/${size}"`]), ['keep', 'Garder ma séance'], c.later && ['move', `Reporter à ${low(dayName(c.later))}`, `data-to="${c.later}"`], ['no', 'Ignorer la proposition']])}`;
   }
-  const m = u.min || 10; const size = m < 15 ? 'mini' : m < 30 ? 'short' : 'full'; const wk = WK[c.plannedToday] || WK.C;
+  const m = n || 10; const size = m < 15 ? 'mini' : m < 30 ? 'short' : 'full'; const wk = WK[c.plannedToday] || WK.C;
   const name = { mini: 'séance minimale', short: 'séance courte', full: 'séance complète' }[size];
-  return `${p(`${m} minutes, ${m < 15 ? 'c’est suffisant pour que ça compte' : 'c’est un bon créneau'}.`)}${p(`Je te propose la <b>${name} « ${esc(wk.name)} »</b>.`)}${p(link(`seance/${wk.id}/${size}`, 'Voir la séance'))}${note(`Autre option : ${m < 60 ? `${m} min de` : 'une'} marche. ${link('sport/marche', 'Choisir une marche')}`)}`;
+  return `${p(`${said} ${workoutsOn(today(), c.workouts).length ? 'Tu as déjà bougé aujourd’hui : rien d’autre n’est attendu.' : 'Rien n’est prévu aujourd’hui.'}`)}${p(`Si tu as envie de bouger, la <b>${name} « ${esc(wk.name)} »</b> est possible.`)}${p(link(`seance/${wk.id}/${size}`, 'Voir la séance'))}${note(`Autre option : ${m < 60 ? `${m} min de` : 'une'} marche. ${link('sport/marche', 'Choisir une marche')}`)}`;
+}
+// « J'ai raté ma semaine » : d'abord ce qui est vrai et noté, puis un seul pas possible. Jamais un relevé d'objectifs.
+function offweek(u, c) {
+  const n = c.week.sessions; return `${p('Une semaine qui ne se passe pas comme prévu n’efface rien, et elle ne dit rien de ta valeur.')}${n ? p(`Tu as quand même noté <b>${plural(n, 'séance ou activité', 'séances et activités')}</b> cette semaine.`) : ''}${p('Rien n’est à rattraper. Si tu en as envie, choisis une seule chose :')}${list([link('sport/marche', 'dix minutes de marche'), link('seance/C/mini', 'une séance minimale'), 'ou du repos, sans justification'])}${p(`Si ton rythme est trop serré, on peut l’alléger : ${link(state.prog.status === 'on' ? 'programme/reglages' : 'reglages/objectifs', 'ajuster mon rythme')}.`)}${note('Si tu te sens souvent comme ça, en parler à une personne de confiance ou à un médecin peut vraiment aider.')}`;
 }
 function pain(u) {
   const z = u.zone && BODY_BY[u.zone]; const known = z && activeInjuries(state.profile.injuries).find((i) => i.zone === u.zone);
@@ -333,8 +342,8 @@ function budget(u) {
 const shopping = () => `${p('Ta liste suit tes menus de la semaine et enlève ce que tu as déjà chez toi.')}${p(`${link('nutrition/courses', 'Voir ma liste')} · ${link('nutrition/budget', 'Préparer mon mois')}`)}`;
 
 function outside() {
-  return `<p>Aucun souci, ton planning s’adapte. Touche le repas concerné et choisis CROUS, restaurant, commande… Les ingrédients devenus inutiles quittent la liste de courses, tes autres repas ne bougent pas.</p>
-    <p><a href="#/nutrition/planning">Ouvrir le planning</a></p>`;
+  return `<p>Aucun souci, tes menus s’adaptent. Touche le repas concerné et choisis CROUS, restaurant, commande… Les ingrédients devenus inutiles quittent la liste de courses, tes autres repas ne bougent pas.</p>
+    <p><a href="#/nutrition/planning">Ouvrir mes menus</a></p>`;
 }
 
 // Énergie, portions, déficit : informer, et passer la main dès qu'il est question de souffrance
@@ -364,7 +373,7 @@ function calis(u, c) { // la figure citée : où elle en est, ou les bases qui m
 const VIDEO_Q = [['pilates', /pilates|izzy|anouk|nicole|lidia/], ['yoga', /yoga/], ['mobilite', /etire|mobilite|souplesse|stretch/], ['recup', /recup|courbatur/], ['core', /abdo|gainage|ventre/], ['haut', /\bbras\b|\bhaut\b|epaule|\bdos\b/], ['bas', /jambe|fessier|cuisse|\bbas\b/], ['doux', /cardio doux|doux|marche/], ['cardio', /cardio|hiit/], ['full', /full body|corps entier/], ['renfo', /renfo|muscu|haltere/]];
 const ANSWERS = {
   learn, calis, puffy,
-  crisis, emergency, foodCare, medical, periods: periodsTalk, sore, pain, alternative, dislike, howto, budget, shopping, outside, lastSession, nextSession, muscle, cook, help, unknown, shortTime,
+  crisis, emergency, foodCare, medical, periods: periodsTalk, sore, pain, alternative, dislike, howto, budget, shopping, outside, lastSession, nextSession, muscle, cook, help, unknown, shortTime, offweek,
   record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), run: running, water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
   motivation: (u, c) => motivation(c), comeback: (u, c) => comeback(c), energy: energyTalk,
   belly: (u) => (u.slim || /\bventre\b|\btaille\b|\btonique\b/.test(u.q) ? belly() : '') + (u.muscles ? muscle(u) : ''),
@@ -399,7 +408,7 @@ const lesson = (l) => `${p(esc(say(l.def || `${l.s} ${l.q[0]}`)))}${list(l.keep.
 // Même décision que l'accueil (js/core/brain.js), ajoutée quand la question touche à la journée en cours
 function today1(u, c) {
   const d = c.coach; if (!d || (u.day && u.day.add !== 0)) return ''; const go = link('coach', 'Voir mes conseils du jour');
-  if (['nextSession', 'tired', 'sick', 'comeback', 'motivation', 'shortTime', 'sore'].includes(u.intent) && !['done', 'free', 'paused', ...(['tired', 'sick', 'sore'].includes(u.intent) ? ['keep'] : [])].includes(d.train.action)) return `${p(`<b>Mon conseil aujourd’hui : ${esc(low(d.train.title))}.</b> ${esc(d.train.text)}`)}${d.train.reasons[0] ? note(esc(d.train.reasons[0].t)) : ''}${p(go)}`;
+  if (['nextSession', 'tired', 'sick', 'comeback', 'motivation', 'shortTime', 'sore'].includes(u.intent) && !['done', 'free', 'paused', ...(['tired', 'sick', 'sore', 'shortTime'].includes(u.intent) ? ['keep'] : [])].includes(d.train.action)) return `${p(`<b>Mon conseil aujourd’hui : ${esc(low(d.train.title))}.</b> ${esc(d.train.text)}`)}${d.train.reasons[0] ? note(esc(d.train.reasons[0].t)) : ''}${p(go)}`;
   if (u.intent === 'cook' && d.food.level === 'more') return p(`<b>${esc(d.food.tips[0].title)}.</b> ${esc(d.food.tips[0].text)} ${go}`);
   if (u.intent === 'weight' && d.st.on && numbersOn() && (d.st.pre || d.st.phase === 'menstruelle')) return note('Tu es autour de tes règles : une hausse passagère vient alors le plus souvent de l’eau.');
   return '';

@@ -5,7 +5,7 @@ import { phrase } from '../core/motivation.js';
 import { state, getWeekPlan, savePlan, getDay, updateDay, saveProfile, targetNow, numbersOn } from '../core/state.js';
 import { today, addDays, weekDays, dayShort, longDate, parse } from '../core/dates.js';
 import { icon } from '../core/icons.js';
-import { banner, page, sec, dash, cell, hub } from '../core/layout.js';
+import { banner, page, sec, dash, cell, hub, mains } from '../core/layout.js';
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { esc, toast, openSheet } from '../core/ui.js';
@@ -20,7 +20,7 @@ import { portionCost, setMeal } from '../core/shopping.js';
 import { purchasesView, monthActions, monthChanges } from './month.js';
 import { shoppingView, composeView, pantryView, asiaView, shoppingActions, shoppingChanges, shoppingMount, context, fillerFor, money } from './shopping.js';
 import { planningView, spendingView, planningActions, planningChanges, outsideSheet, askRegen, mealName, tag } from './planning.js';
-import { recipeNut, eatenMeal, planNut, topUps, r50 } from '../core/intake.js';
+import { recipeNut, eatenMeal, menuFit, topUps, r50 } from '../core/intake.js';
 import { needsView, energyActions, energyChanges } from './energy.js';
 import { journalView, portionsView, foodActions, foodChanges, kc, eatRecipe } from './food.js';
 import { calcView, calcActions, calcChanges } from './foods.js';
@@ -53,7 +53,7 @@ function mealLine(date, slot, m, dayRec, dp = {}) {
   const attrs = `data-d="${date}" data-s="${slot}"`;
   if (slot === 'breakfast' && !m && !log) { // facultatif : rien n'est attendu, tout est à portée
     const u = usual(state.profile); const noted = (dayRec.food || []).some((e) => e.slot === slot);
-    return `<article class="meal">${u ? plate(u.id) : emptyPlate()}<div><span class="eyebrow">${SLOTS[slot].long}</span><h3>${noted ? 'Noté dans ton suivi' : 'Si tu en prends un'}</h3>
+    return `<article class="meal">${u ? plate(u.id) : emptyPlate()}<div><span class="eyebrow">${SLOTS[slot].long}</span><h3>${noted ? 'Noté dans ton journal' : 'Si tu en prends un'}</h3>
       <div class="subtle">${u ? `D’habitude : ${esc(u.name)}` : 'Choisis dans la liste, ou crée le tien.'}</div></div>
       <div class="meal-acts">${u && !noted ? `<button class="txt-btn" data-a="usualBf" data-d="${date}">${date <= today() ? 'Pris comme d’habitude' : 'Prévoir comme d’habitude'}</button>` : ''}<button class="txt-btn" data-a="swap" ${attrs}>${u ? 'Autre chose' : 'Ajouter'}</button></div></article>`;
   }
@@ -69,15 +69,20 @@ function mealLine(date, slot, m, dayRec, dp = {}) {
         <button class="txt-btn" data-a="${MEAL_OF[slot] ? 'dessert' : 'swap'}" ${attrs}>Changer</button>${more}</div></article>`;
 }
 
-// Menus du jour face au repère : s'ils sont en dessous, on propose d'ajouter, jamais de retirer
-function dayFood(dp, target) {
-  if (!target) return '';
-  const p = planNut(dp); if (p.share < 0.85) return ''; // un repas pris ailleurs : on ne chiffre pas la journée
-  const need = target.lo * p.share - p.kcal; const no = (state.profile.dislikes || []).map((x) => x.toLowerCase());
-  const add = need > 100 ? topUps(need, (f) => !suitsFood(f.id, state.profile) || no.some((x) => x && f.name.toLowerCase().includes(x))) : [];
-  return `<p class="note sage" style="margin:var(--sp-4) 0 0"><span>Ces menus apportent environ <b class="num">${r50(p.kcal).toLocaleString('fr-FR')} kcal</b> et ${Math.round(p.prot / 5) * 5} g de protéines. ${add.length ? `C’est un peu léger pour ton repère : tu peux ajouter ${add.map((x) => `${esc(x.food.name.toLowerCase().split(',')[0])} (${x.g} g)`).join(', ')}, ou te resservir.` : 'C’est cohérent avec ton repère.'}</span></p>`;
+// Menus du jour face au repère : la phrase suit le calcul de menuFit(), on propose d'ajouter, jamais de retirer
+function dayFood(dp, target, date, dayRec) {
+  if (date < today()) return ''; // un jour passé se lit dans le journal
+  const f = menuFit(dp, target, dayRec.meals); if (!f) return ''; const no = (state.profile.dislikes || []).map((x) => x.toLowerCase());
+  const add = f.state === 'low' ? topUps(f.need, (x) => !suitsFood(x.id, state.profile) || no.some((w) => w && x.name.toLowerCase().includes(w))) : [];
+  const say = {
+    partial: 'Une partie de la journée est libre ou notée autrement : je ne la compare donc pas à ton repère.',
+    low: `C’est un peu léger pour ton repère : ${add.length ? `tu peux ajouter ${add.map((x) => `${esc(x.food.name.toLowerCase().split(',')[0])} (${x.g} g)`).join(', ')}, ou te resservir.` : 'ressers-toi si tu as faim, ou choisis un plat plus complet.'}`,
+    high: 'C’est un peu au-dessus de ton repère ce jour-là. Rien à retirer ni à sauter : c’est la semaine entière qui compte. Si tu préfères, « Changer » te propose d’autres plats.',
+    short: 'Côté énergie, c’est proche de ton repère. Il y a un peu moins de protéines : des légumes secs, du poisson, des œufs ou un laitage en apportent, selon ce que tu manges.',
+    fit: 'C’est proche de ton repère.',
+  }[f.state];
+  return `<p class="note sage" style="margin:var(--sp-4) 0 0"><span>Ces menus apportent environ <b class="num">${r50(f.kcal).toLocaleString('fr-FR')} kcal</b> et ${Math.round(f.prot / 5) * 5} g de protéines. ${say}</span></p>`;
 }
-
 async function weekView() {
   const target = await targetNow();
   const t = today(); const plan = ctx.plan; const days = weekDays(ahead ? addDays(t, 7) : t);
@@ -87,26 +92,28 @@ async function weekView() {
   const slots = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'].filter((s) => dp[s] || s === 'breakfast' || s === 'lunch' || s === 'dinner');
   const batch = ['lunch', 'dinner'].map((s) => dp[s]).filter((m) => m && !m.leftover && R[m.r]?.batch && !m.n && R[m.r].servings > 1)[0];
   const cover = R[(dp.dinner || dp.lunch || {}).r];
-  return page(banner({ tone: 'sage', title: 'Manger', sub: 'Des menus simples pour la semaine, selon tes goûts et ton planning.', art: cover ? plate(cover.id, 'big-dish') : '', cls: 'ban-food' }), `
+  return page(banner({ tone: 'sage', title: 'Manger', sub: 'Des menus simples pour la semaine, selon tes goûts et tes journées.', art: cover ? plate(cover.id, 'big-dish') : '', cls: 'ban-food' }), `${mains([['nutrition/journal', 'list', 'sky', 'Mon journal'], ['nutrition/planning', 'calendar', 'plum', 'Mes menus'], ['nutrition/recettes', 'book', 'coral', 'Mes recettes'], ['nutrition/courses', 'cart', 'sage', 'Mes courses']], 'Nutrition : l’essentiel')}
     <div class="daybar"><div class="days" role="tablist">${days.map((d) => `<button data-a="day" data-d="${d}" role="tab" class="${d === t ? 'now' : ''}" aria-selected="${d === sel}">${dayShort(d)}<b>${parse(d).getDate()}</b></button>`).join('')}</div><button class="txt-btn" data-a="week">${ahead ? 'Revenir à cette semaine' : 'Voir la semaine prochaine'}</button></div>
     ${dash(cell(8, 12, [`<section class="sec"><div class="who-h" style="margin-top:0"><h2>${sel === t ? 'Aujourd’hui' : esc(longDate(sel))}</h2><span aria-hidden="true">${figure('@moi', { box: '0 0 74 96' })}</span></div>
       ${off ? `<p class="note sage" style="margin-bottom:var(--sp-3)">${icon('pause')}<span><b>Menus en pause ce jour-là.</b> Rien à préparer. Tu peux noter un repas si tu en as envie. <a href="#/reglages/pause">Gérer</a></span></p>` : ''}
       <div class="meals">${slots.map((s) => mealLine(sel, s, dp[s], dayRec, dp)).join('')}</div>
-      ${batch ? `<p class="note sage" style="margin:var(--sp-2) 0 0"><span>« ${esc(R[batch.r].name)} » donne ${R[batch.r].servings} portions. Les restes sont déjà prévus pour les midis suivants.</span></p>` : ''}</section>`, dayFood(dp, target)]),
-    cell(4, 12, [sec('Préparer', `${hub([
+      ${batch ? `<p class="note sage" style="margin:var(--sp-2) 0 0"><span>« ${esc(R[batch.r].name)} » donne ${R[batch.r].servings} portions. Les restes sont déjà prévus pour les midis suivants.</span></p>` : ''}</section>`, dayFood(dp, target, sel, dayRec)]),
+    cell(4, 12, [`<button class="btn secondary block" data-a="regen">${icon('refresh')} Proposer d’autres menus</button>`, sec('Cuisiner', hub([
       ['nutrition/envies', 'love', 'coral', 'J’ai envie de…', 'Selon ton envie et ta cuisine'],
-      ['nutrition/planning', 'calendar', 'plum', 'Planning', 'CROUS, repas dehors, changements'],
-      ['nutrition/recettes', 'book', 'coral', 'Recettes', `${RECIPES.filter((r) => isFor(r, state.profile)).length} idées`],
-      ['nutrition/courses', 'cart', 'sage', 'Courses', 'Ma liste et mon budget mensuel'],
       ['nutrition/planb', 'bolt', 'sun', 'Plan B', 'En moins de 10 minutes'],
-    ])}<button class="txt-btn" data-a="regen">${icon('refresh')} Proposer d’autres menus</button>`), sec('Comprendre et suivre', hub([
-      ['nutrition/journal', 'list', 'sky', 'Mon suivi', 'Repas notés, jour par jour'],
-      ...(numbersOn() ? [['nutrition/aliments', 'calc', 'water', 'Calculer', 'Un aliment, selon son poids']] : []),
       ['nutrition/plats', 'plate', 'sun', 'Mes plats', 'Créer mes recettes'],
+      ['nutrition/decouvrir', 'spark', 'plum', 'À découvrir', 'Nouvelles recettes à lire'],
+      ['nutrition/epicerie', 'bowl', 'sage', 'Épicerie asiatique', 'Quoi acheter, et par quoi remplacer'],
+    ])), sec('Courses et budget', hub([
+      ['nutrition/budget', 'wallet', 'sage', 'Mon budget', 'Préparer mon mois'],
+      ['nutrition/achats', 'cart', 'water', 'Mes achats', 'Ce qui est déjà acheté'],
+      ['nutrition/placards', 'bowl', 'sun', 'Mes placards', 'Ce que j’ai déjà'],
+      ['nutrition/depenses', 'wallet', 'water', 'Mes dépenses', 'Courses, CROUS, restaurants'],
+    ])), sec('Mes repères', hub([
       ['nutrition/besoins', 'flame', 'coral', 'Mes besoins', target ? `${target.lo.toLocaleString('fr-FR')} à ${target.hi.toLocaleString('fr-FR')} kcal par jour` : 'Ta dépense et ton objectif'],
-      ['nutrition/portions', 'bowl', 'sage', 'Portions', 'Avec ou sans balance'],
-      ['nutrition/complements', 'dumbbell', 'plum', 'Protéines et compléments', 'Utile ou pas, en clair'],
-      ['nutrition/depenses', 'wallet', 'water', 'Dépenses', 'Courses, CROUS, restaurants'],
+      ['nutrition/portions', 'bowl', 'sage', 'Mes portions', 'Avec ou sans balance'],
+      ['nutrition/complements', 'dumbbell', 'plum', 'Mes compléments', 'Utile ou pas, en clair'],
+      ...(numbersOn() ? [['nutrition/aliments', 'calc', 'water', 'Calculer un aliment', 'Selon son poids']] : []),
     ]))]))}`);
 }
 
@@ -130,7 +137,7 @@ async function libraryView(cat) {
   const cx = await context([], ctx.plan); ctx.cx = cx; const ok = (r) => isFor(r, state.profile); const target = numbersOn() ? await targetNow() : null; const h = new Date().getHours(); const moment = h >= 14 || h < 4 ? 'dinner' : 'lunch';
   const ideas = forYou({ moment, ok, cost: (r) => costOf(r, cx), time: kitchenTime, fav: (r) => isFav(r.id), pantry: cx.pantry, budget: budgetLevel(state.profile), target, today: today() }, 4);
   const count = (k) => RECIPES.filter((r) => ok(r) && inCat(r).includes(k)).length;
-  return page(banner({ tone: 'sage', back: 'nutrition', title: 'Recettes' }), `
+  return page(banner({ tone: 'sage', back: 'nutrition', title: 'Mes recettes' }), `
     <section class="sec bare"><input class="input" type="search" enterkeyhint="search" data-c="libQ" data-live placeholder="Un plat, un ingrédient, une envie…" aria-label="Chercher une recette" autocomplete="off" value="${esc(lib.q)}"></section>
     <div id="lib-res" aria-live="polite">${lib.q.trim() ? `<section class="sec">${searchHtml()}</section>` : ''}</div>
     <div id="lib-home" ${lib.q.trim() ? 'hidden' : ''}>

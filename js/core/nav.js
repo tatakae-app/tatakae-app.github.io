@@ -12,10 +12,16 @@ export const progressHome = (tab) => PROGRESS().find(([k, , l]) => k === tab || 
 // Adresse à allumer dans le menu latéral
 export const navPath = (path) => { const p = path.split('?')[0]; return /^progres(\/|$)/.test(p) ? `progres/${progressHome(p.split('/')[1])}` : p; };
 
+// [adresse, nom, titre du groupe qui commence ici]. Les premières, sans titre, sont les accès principaux de l'espace.
 export const subNav = (id) => ({
   programme: [['programme/semaine', 'Semaine'], ['programme/progres', 'Progression'], ['programme/nutrition', 'Assiette'], ['programme/reglages', 'Réglages']],
-  sport: [['sport/mes-seances', 'Mes séances'], ['sport/course', 'Courir'], ['parcours', 'Mes parcours'], ['sport/calisthenie', 'Calisthénie'], ['sport/parcours', 'Apprendre'], ['sport/videos', 'Vidéos'], ['sport/exercices', 'Exercices'], ['sport/marche', 'Marcher'], ['sport/blessures', 'Blessures'], ['sport/historique', 'Historique']],
-  nutrition: [['nutrition/journal', 'Suivi alimentaire'], ['nutrition/historique', 'Historique'], ['nutrition/aliments', 'Calculer un aliment'], ['nutrition/plats', 'Mes plats'], ['nutrition/envies', 'J’ai envie de…'], ['nutrition/planning', 'Planning'], ['nutrition/recettes', 'Recettes'], ['nutrition/decouvrir', 'À découvrir'], ['nutrition/courses', 'Courses'], ['nutrition/budget', 'Préparer mon mois'], ['nutrition/achats', 'Mes achats'], ['nutrition/epicerie', 'Épicerie asiatique'], ['nutrition/depenses', 'Dépenses'], ['nutrition/besoins', 'Besoins'], ['nutrition/portions', 'Portions'], ['nutrition/complements', 'Compléments']],
+  sport: [['sport/mes-seances', 'Mes séances'], ['sport/historique', 'Mes activités'], ['parcours', 'Mes parcours'], ['sport/course', 'Courir'],
+    ['sport/marche', 'Marcher', 'S’entraîner'], ['sport/calisthenie', 'Calisthénie'], ['sport/parcours', 'Apprendre'], ['sport/videos', 'Vidéos'], ['sport/exercices', 'Exercices'],
+    ['sport/blessures', 'Blessures', 'Se ménager']],
+  nutrition: [['nutrition/journal', 'Mon journal'], ['nutrition/planning', 'Mes menus'], ['nutrition/recettes', 'Mes recettes'], ['nutrition/courses', 'Mes courses'],
+    ['nutrition/envies', 'J’ai envie de…', 'Cuisiner'], ['nutrition/plats', 'Mes plats'], ['nutrition/decouvrir', 'À découvrir'], ['nutrition/epicerie', 'Épicerie asiatique'],
+    ['nutrition/budget', 'Mon budget', 'Courses et budget'], ['nutrition/achats', 'Mes achats'], ['nutrition/placards', 'Mes placards'], ['nutrition/depenses', 'Mes dépenses'],
+    ['nutrition/besoins', 'Mes besoins', 'Mes repères'], ['nutrition/portions', 'Mes portions'], ['nutrition/complements', 'Mes compléments'], ['nutrition/aliments', 'Calculer un aliment'], ['nutrition/historique', 'Mes moyennes']],
   'bien-etre': [['bien-etre/comprendre', 'Comprendre mon corps'], ['bien-etre/soins', 'Body Wellness'], ['bien-etre/respirer', 'Respirer'], ['bien-etre/alertes', 'Quand consulter']],
   progres: PROGRESS().map(([k, l]) => [`progres/${k}`, l]),
 }[id] || []);

@@ -1,13 +1,13 @@
 // Espace Sport : semaine, programmes, détail de séance, exercices, activités, historique.
 import { empty } from '../art/blank.js';
-import { state, allWorkouts, deleteWorkout } from '../core/state.js';
+import { state, allDays, allWorkouts, deleteWorkout } from '../core/state.js';
 import { today, shortDate, monthName } from '../core/dates.js';
 import { icon, ACT_ICONS } from '../core/icons.js';
-import { banner, page, sec, dash, cell, hub } from '../core/layout.js';
+import { banner, page, sec, dash, cell, hub, mains } from '../core/layout.js';
 import { figure, exo } from '../art/figure.js';
-import { weekStrip } from './home.js';
+import { weekStrip, todayCard, todayActions } from './home.js';
 import { esc, toast, confirmSheet, plural } from '../core/ui.js';
-import { plannedWorkout, workoutsOn, lastWorkoutGap } from '../core/stats.js';
+import { plannedWorkout, lastWorkoutGap } from '../core/stats.js';
 import { WORKOUTS, WK, FORMATS, ACT, buildSession, estimateMinutes } from '../data/workouts.js';
 import { EX, ZONES, targetLabel } from '../data/exercises.js';
 import { activeInjuries, injuryName } from '../data/injuries.js';
@@ -69,35 +69,31 @@ function historyItem(w) {
 async function overview() {
   const workouts = cache.workouts;
   const t = today();
-  const planned = plannedWorkout(t, state.profile);
+  const planned = plannedWorkout(t, state.profile); const days = await allDays();
   const gap = lastWorkoutGap(workouts); const off = paused('seances');
-  const learning = active().find((x) => !mine(x).finished && PATH[x].group !== 'calis') || null;
-  const runToday = plannedRun(t, workouts); const runLeft = runToday && !runToday.done;
-  const free = !planned || workoutsOn(t, workouts).length;
-  const sub = !off && runLeft ? `Aujourd’hui, course : ${esc(runToday.s.name.toLowerCase())}.` : off ? 'Ton programme est en pause.' : planned?.custom ? (free ? 'La séance du jour est faite.' : `Aujourd’hui : ${esc(planned.name)}.`) : planned && !workoutsOn(t, workouts).length ? `Aujourd’hui, séance ${planned.id} : ${esc(planned.name.charAt(0).toLowerCase() + planned.name.slice(1))}.` : free && planned ? 'La séance du jour est faite.' : 'Pas de séance prévue aujourd’hui.';
+  const learning = active().find((x) => !mine(x).finished && PATH[x].group !== 'calis') || null; const card = await todayCard(days, workouts);
+  const sub = off ? 'Ton programme est en pause.' : 'Chez toi, en salle ou dehors, à ton rythme.';
   return page(banner({ tone: 'peach', title: 'Bouger', sub, art: figure(planned ? (planned.custom ? planned.session.items[0]?.ex || 'arm-circles' : COVER[planned.id]) : 'arm-circles', { live: true }) }), `
     ${resumeOuting('course')}${liveBanner()}${resumeRun()}${pauseNote(['seances', 'activite'], 'Rien n’est attendu côté sport. Tout reste accessible si tu en as envie.')}
-    ${dash(cell(6, 6, `<a class="prog sun mine" href="#/sport/mes-seances"><span class="t"><h3>Mes séances</h3><span class="subtle">${state.sessions.length ? plural(state.sessions.length, 'séance créée', 'séances créées') : 'Crée les tiennes, à la maison ou en salle'}</span></span>${figure('biceps-curl')}</a>`, 6),
-    cell(6, 6, `<a class="prog sage mine" href="#/sport/parcours${learning ? `/${learning}` : ''}"><span class="t"><h3>${learning ? esc(PATH[learning].name) : 'Apprendre'}</h3><span class="subtle">${learning ? `Étape ${mine(learning).step + 1} sur ${PATH[learning].steps.length} : ${esc(PATH[learning].steps[mine(learning).step].name.toLowerCase())}` : 'Pompes, tractions, souplesse, équilibre : pas à pas'}</span></span>${figure(learning ? PATH[learning].steps[mine(learning).step].ex : 'knee-pushup')}</a>`, 6),
-    cell(12, 12, `<a class="sec prog-in" style="margin-top:0" href="#/programme${prog() ? '/semaine' : ''}"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>Mon programme</b><span class="subtle">${prog() ? 'Tes séances de la semaine, étape par étape' : 'Un plan complet à partir de ton but'}</span></span>${icon('right', 'chev')}</a>`),
+    ${card ? `<h2 class="sec-over">Ma séance du jour</h2>${card}` : ''}
+    ${mains([['sport/mes-seances', 'dumbbell', 'sun', 'Mes séances'], ['sport/historique', 'history', 'plum', 'Mes activités'], ['parcours', 'route', 'sage', 'Mes parcours'], ['sport/course', 'sport', 'coral', 'Courir']], 'Sport : l’essentiel')}
+    ${dash(cell(learning ? 6 : 12, learning ? 6 : 12, `<a class="sec prog-in" style="margin-top:0" href="#/programme${prog() ? '/semaine' : ''}"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>Mon programme</b><span class="subtle">${prog() ? 'Tes séances de la semaine, étape par étape' : 'Un plan complet à partir de ton but'}</span></span>${icon('right', 'chev')}</a>`),
+    cell(6, 6, learning ? `<a class="sec prog-in" style="margin-top:0" href="#/sport/parcours/${learning}"><span class="thumb sage">${icon('stretch')}</span><span class="grow"><b>${esc(PATH[learning].name)}</b><span class="subtle">Étape ${mine(learning).step + 1} sur ${PATH[learning].steps.length} : ${esc(PATH[learning].steps[mine(learning).step].name.toLowerCase())}</span></span>${icon('right', 'chev')}</a>` : ''),
     cell(5, 12, [sec('Ma semaine', weekStrip(workouts), { link: `<a class="link" href="#/${prog() ? 'programme/semaine' : 'coach/semaine'}">Détail et conseils</a>` }), `${gap != null && gap >= 7 && !off ? `<p class="note coral"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}`,
-      sec('Raccourcis', hub([
-      ['parcours', 'route', 'sage', 'Mes parcours', 'GPS, cartes et trajets'],
-      ['sport/course', 'sport', 'coral', 'Courir', runLeft ? `Aujourd’hui : ${esc(runToday.s.name.toLowerCase())}` : 'Programme, VMA, allures'],
-      ['sport/calisthenie', 'arm', 'coral', 'Calisthénie', calisNow()],
-      ['sport/videos', 'play', 'plum', 'Vidéos', 'Pilates, yoga, cardio à suivre'],
+      `<a class="btn secondary block" href="#/sport/activite">${icon('edit')} Noter une activité</a>`,
+      sec('S’entraîner autrement', hub([
       ['sport/marche', 'walk', 'coral', 'Marcher', state.walk?.startedAt ? 'Une marche est en cours' : 'Guidée, tranquille ou libre'],
       ['sport/activite/tapis', 'sport', 'sun', 'Tapis à la salle', 'Marche ou course, plat ou incliné'],
-      ['sport/activite', 'edit', 'sky', 'Noter une activité', 'Durée, distance, intensité'],
-      ['sport/exercices', 'stretch', 'sun', 'Exercices', `${Object.values(EX).filter((e) => !e.custom).length} mouvements animés`],
+      ['sport/calisthenie', 'arm', 'coral', 'Calisthénie', calisNow()],
       ['sport/parcours', 'target', 'sage', 'Apprendre', 'Pas à pas, et séances dédiées'],
+      ['sport/videos', 'play', 'plum', 'Vidéos', 'Pilates, yoga, cardio à suivre'],
+      ['sport/exercices', 'stretch', 'sun', 'Exercices', `${Object.values(EX).filter((e) => !e.custom).length} mouvements animés`],
       ['sport/blessures', 'bandage', 'coral', 'Blessures', hurt().length ? `Adapté : ${esc(hurt().map(injuryName).join(', ').toLowerCase())}` : 'Les exercices s’adaptent'],
-      ['sport/historique', 'history', 'plum', 'Historique', plural(workouts.length, 'séance ou activité', 'séances et activités')],
     ]))]),
     cell(7, 12, musclesSec(workouts)),
     cell(12, 12, sec('Séances guidées', `<div class="progs">${WORKOUTS.map((w) => workoutCard(w, workouts)).join('')}</div>
       <p class="hint" style="margin:var(--sp-3) 0 0">${prog() ? '« Mon programme » organise ta semaine : ces séances restent disponibles quand tu veux.' : state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Le niveau ne monte que si tu l’acceptes.</p>`)),
-    cell(12, 12, sec('Dernières séances', workouts.length ? `<div class="list">${workouts.slice(0, 4).map(historyItem).join('')}</div>` : empty('Tes séances et activités s’afficheront ici.', { art: 'sentier', link: ['sport/activite', 'Noter une activité'] }), { link: workouts.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })))}`);
+    cell(12, 12, sec('Dernières séances', workouts.length ? `<div class="list">${workouts.slice(0, 4).map(historyItem).join('')}</div>` : empty('Tes séances et activités s’afficheront ici.', { art: 'sentier', link: ['sport/activite', 'Noter une activité'] }), { link: workouts.length ? '<a class="link" href="#/sport/historique">Mes activités</a>' : '' })))}`);
 }
 
 async function workoutDetail(id) {
@@ -140,7 +136,7 @@ function historyView() {
   const ws = ui.hist === 'all' ? all : all.filter((w) => (w.kind === 'activity' ? w.activity : 'seance') === ui.hist); const months = {};
   const chips = kinds.length > 1 ? `<div class="chips" style="margin-top:var(--sp-3)">${['all', ...kinds].map((k) => `<button class="chip" data-a="histPick" data-v="${k}" aria-pressed="${ui.hist === k}">${k === 'all' ? 'Tout' : k === 'seance' ? 'Séances' : ACT[k]?.label || 'Autre'}</button>`).join('')}</div>` : '';
   ws.forEach((w) => { (months[w.date.slice(0, 7)] ||= []).push(w); });
-  return page(banner({ tone: 'peach', back: 'sport', title: 'Historique', sub: ws.length ? plural(ws.length, 'séance ou activité', 'séances et activités') : '' }), `<div class="narrow">${chips}
+  return page(banner({ tone: 'peach', back: 'sport', title: 'Mes activités', sub: ws.length ? plural(ws.length, 'séance ou activité', 'séances et activités') : '' }), `<div class="narrow">${chips}
     ${ws.length ? Object.entries(months).map(([m, list]) => sec(monthName(m), `<div class="list">${list.map((w) => `<div>${historyItem(w)}${painDetails(w)}</div>`).join('')}</div>`)).join('')
       : `<section class="sec">${empty(`Rien pour l’instant. Tes séances apparaîtront ici.`, { art: 'sentier', link: ['sport', 'Choisir une séance'] })}</section>`}</div>`);
 }
@@ -187,7 +183,7 @@ export default {
     history.replaceState(null, '', `#/sport/modele/${id}`); shortSheet(id, Number(query.min) || null);
   },
   actions: {
-    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions, ...pathActions, ...calisActions, ...distanceActions, ...runActions, ...videoActions,
+    ...todayActions, ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions, ...pathActions, ...calisActions, ...distanceActions, ...runActions, ...videoActions,
     histPick(el) { ui.hist = el.dataset.v; app.refresh(); },
     async wkLevel(el) { const { w, d } = el.dataset; await setLevel(w, wkLevel(w) + Number(d)); app.refresh(); },
     format(el) { ui.format = el.dataset.v; app.refresh(); },

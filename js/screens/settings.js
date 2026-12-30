@@ -77,7 +77,7 @@ const PARTS = {
   objectifs: ['sun', 'target', 'Mes objectifs', (p, s, g) => `${g.sessions} ${g.sessions > 1 ? 'séances' : 'séance'} par semaine, ${p.waterGoalGlasses} verres d’eau par jour`, () => { const p = state.profile; const g = state.weeklyGoals; return `<section class="sec">
           <p class="subtle" style="margin-bottom:var(--sp-2)">Ajuste-les quand tu veux. Mieux vaut un objectif facile à tenir.</p>
           ${stepperRow('Séances / semaine', 'sessions', g.sessions)}
-          ${stepperRow('Check-ins / semaine', 'checkins', g.checkins)}
+          ${stepperRow('Ressentis notés / semaine', 'checkins', g.checkins)}
           ${stepperRow('Jours bien hydratés / semaine', 'waterDays', g.waterDays)}
           ${stepperRow('Verres d’eau / jour', 'water', p.waterGoalGlasses)}
           ${stepperRow('Sommeil visé', 'sleep', String(p.sleepGoalHours).replace('.', ','), ' h')}
@@ -109,7 +109,7 @@ const PARTS = {
         <section class="sec"><h2 style="margin-bottom:var(--sp-2)">Courses</h2><div class="list">
           <a class="list-item" href="#/reglages/enseignes"><span class="thumb sage">${icon('cart')}</span><span class="grow"><span class="nm">Mes enseignes préférées</span><br><span class="subtle">${(p.stores || []).map((id) => esc(storeName(id, p))).join(', ') || 'Aucune choisie'}</span></span>${icon('right', 'chev')}</a>
           <a class="list-item" href="#/nutrition/materiel"><span class="thumb sky">${icon('plate')}</span><span class="grow"><span class="nm">Mon matériel de cuisine</span><br><span class="subtle">${gearSummary()}</span></span>${icon('right', 'chev')}</a>
-          <a class="list-item" href="#/nutrition/placards"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Ce que j’ai déjà</span><br><span class="subtle">Ce que tu as déjà à la maison</span></span>${icon('right', 'chev')}</a></div>
+          <a class="list-item" href="#/nutrition/placards"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Mes placards</span><br><span class="subtle">Ce que tu as déjà à la maison</span></span>${icon('right', 'chev')}</a></div>
           ${stepperRow('Personnes à table', 'people', p.people || 1)}</section>`; }],
   donnees: ['sky', 'lock', 'Mes données', () => esc(lastBackup()), async () => {
     let usage = '';
@@ -246,7 +246,7 @@ export default {
     async wipe() {
       const ok = await confirmSheet({
         title: 'Effacer toutes les données ?',
-        message: 'Séances, trajets GPS, repas, check-ins, mesures et photos seront supprimés <b>définitivement</b> de cet appareil. Cette action est irréversible. Fais une sauvegarde avant si tu as un doute.',
+        message: 'Séances, trajets GPS, repas, ressentis, mesures et photos seront supprimés <b>définitivement</b> de cet appareil. Cette action est irréversible. Fais une sauvegarde avant si tu as un doute.',
         confirm: 'Oui, tout effacer', danger: true,
       });
       if (!ok) return;
