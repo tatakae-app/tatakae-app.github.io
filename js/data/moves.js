@@ -179,6 +179,9 @@ export const LADDERS = [
   ['wall-pushup', 'close-wall-pushup', 'knee-pushup', 'pushup', 'diamond-pushup'],
   ['negative-pullup', 'chinup'],
   ['glute-bridge', 'single-bridge'],
+  ['calf-raise', 'single-calf'],
+  ['elevated-bridge', 'bridge-walkout', 'sliding-leg-curl'],
+  ['reverse-crunch', 'leg-lowers'],
   ['tandem-stand', 'one-leg-stand', 'one-leg-reach'],
   ['ham-stretch', 'half-split', 'front-split'],
 ];

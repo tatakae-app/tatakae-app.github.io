@@ -28,7 +28,7 @@ const ZONES = [['genou', /\bgenoux?\b|\brotules?\b|\bmenisques?\b/], ['epaule', 
 export const zoneIn = (q) => ZONES.find(([, r]) => r.test(q))?.[0] || null;
 const MUSCLE = [
   [['pecs'], 'les pectoraux', /\bpecs?\b|\bpectora(l|ux)\b|\bpoitrine\b/], [['dos'], 'le dos', /\bdos\b|\bposture\b/], [['epaules'], 'les épaules', /\bepaules?\b/],
-  [['biceps'], 'les biceps', /\bbiceps\b/], [['triceps'], 'les triceps', /\btriceps\b/], [['biceps', 'triceps'], 'les bras', /\bbras\b/],
+  [['biceps'], 'les biceps', /\bbiceps\b/], [['triceps'], 'les triceps', /\btriceps\b/], [['biceps', 'triceps'], 'les bras', /(^|[^t] )bras\b/], [['avantbras'], 'les avant-bras', /\bavants? bras\b|\bpoigne\b/], [['cou'], 'le cou', /\bcou\b|\bnuque\b/],
   [['fessiers'], 'les fessiers', /\bfess(es|iers?)\b|\bbooty\b/], [['jambes'], 'les jambes', /\bjambes?\b|\bcuisses?\b|\bquadri(ceps)?\b|\bischios?\b|\bmollets?\b/],
   [['abdos'], 'le ventre et la sangle abdominale', /\babdos?\b|\babdominaux\b|\bventre\b|\bobliques?\b|\bgainage\b|\btaille\b/],
   [['cardio'], 'le cardio', /\bcardio\b|\bsouffle\b|\bendurance\b/], [['mobilite'], 'la souplesse', /\betire(r|ments?)\b|\bsouple(sse)?\b|\bmobilite\b|\bassouplir\b/],
@@ -39,9 +39,10 @@ export function musclesIn(q) {
 }
 
 // Exercice cité : le mot de tête doit y être ; les mots ambigus en demandent un deuxième
-const WEAK = new Set(['dos', 'marche', 'cercle', 'assis', 'respiration', 'machine', 'etirement', 'ouverture', 'mollet', 'montee', 'cardio', 'presse', 'pont', 'boxe', 'velo', 'rotation', 'flexion', 'extension', 'elevation', 'tirage', 'soulever', 'jumping', 'leg', 'dead', 'toe', 'hip', 'ecarte', 'tapis']);
+const WEAK = new Set(['dos', 'marche', 'cercle', 'assis', 'respiration', 'machine', 'etirement', 'ouverture', 'mollet', 'montee', 'cardio', 'presse', 'pont', 'boxe', 'velo', 'rotation', 'flexion', 'extension', 'elevation', 'tirage', 'soulever', 'jumping', 'leg', 'dead', 'toe', 'hip', 'ecarte', 'tapis',
+  'tete', 'menton', 'pas', 'petit', 'position', 'posture', 'serrer', 'dire', 'tourner', 'essorer', 'fin', 'barre', 'appui', 'pointe', 'cheville', 'descente', 'bascule', 'coup', 'resistance', 'step', 'rentrer', 'ange', 'nage', 'enfiler', 't', 'v', 'touche', 'talon', 'corde', 'inclinaison', 'suspension', 'relever', 'releve', 'passage', 'demi', 'moulin', 'battement', 'chien', 'enroulement', 'roule', 'torsion', 'simulateur', 'glisse', 'kettlebell', 'pincement', 'epaule', 'arrache', 'poussee', 'haussement', 'roulement']);
 const NOISE = new Set(['a', 'au', 'aux', 'la', 'le', 'les', 'l', 'de', 'des', 'du', 'sur', 'avec', 'en', 'contre', 'position', 'plan', 'travail', 'table', 'sans', 'et']);
-const ALIAS = [[/\bgainage\b/, 'planche'], [/\bbench\b|\bdc\b/, 'developpe couche'], [/\bdeadlift\b|\bsouleve de terre\b|\bsdt\b/, 'souleve roumain'], [/\bpull ?ups?\b/, 'traction'], [/\bpush ?ups?\b/, 'pompe'], [/\brow\b/, 'rowing'], [/\blat pulldown\b/, 'tirage vertical'], [/\bleg press\b/, 'presse cuisse'], [/\belliptique\b/, 'velo elliptique']];
+const ALIAS = [[/\bgainage\b/, 'planche'], [/\bbench\b|\bdc\b/, 'developpe couche'], [/\bdeadlift\b|\bsdt\b/, 'souleve de terre'], [/\bpull ?ups?\b/, 'traction'], [/\bpush ?ups?\b/, 'pompe'], [/\brow\b/, 'rowing'], [/\blat pulldown\b/, 'tirage vertical'], [/\bleg press\b/, 'presse cuisse'], [/\belliptique\b/, 'velo elliptique']];
 const stem = (w) => (w.length > 3 ? w.replace(/s$/, '') : w);
 const words = (s) => clean(s).split(' ').filter((w) => w && !NOISE.has(w)).map(stem);
 export function exercisesIn(q) {

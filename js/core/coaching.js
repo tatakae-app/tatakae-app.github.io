@@ -104,8 +104,8 @@ export function dedicated({ theme, minutes = 15, level = state.profile.sportLeve
 }
 
 // ---------- Autour d'une séance personnelle ----------
-const LOWER = ['jambes', 'fessiers']; const UPPER = ['pecs', 'dos', 'epaules', 'biceps', 'triceps'];
-const STRETCH = { pecs: 'wall-chest', dorsaux: 'child-pose', trapezes: 'cross-arm', deltoides: 'cross-arm', deltArr: 'cross-arm', biceps: 'wall-chest', triceps: 'side-bend', abdos: 'sphinx', obliques: 'side-bend', lombaires: 'knee-hug', fessiers: 'glute-stretch', moyen: 'glute-stretch', quadris: 'quad-stretch', ischios: 'ham-stretch', mollets: 'calf-stretch', coeur: 'calf-stretch', adducteurs: 'butterfly', flechisseurs: 'hip-flexor' };
+const LOWER = ['jambes', 'fessiers']; const UPPER = ['pecs', 'dos', 'epaules', 'biceps', 'triceps', 'avantbras'];
+const STRETCH = { pecs: 'wall-chest', dorsaux: 'child-pose', trapezes: 'cross-arm', deltoides: 'cross-arm', deltArr: 'cross-arm', biceps: 'wall-chest', triceps: 'side-bend', abdos: 'sphinx', obliques: 'side-bend', lombaires: 'knee-hug', fessiers: 'glute-stretch', moyen: 'glute-stretch', quadris: 'quad-stretch', ischios: 'ham-stretch', mollets: 'calf-stretch', coeur: 'calf-stretch', adducteurs: 'butterfly', flechisseurs: 'hip-flexor', tibial: 'calf-stretch', trapSup: 'neck-tilt', cou: 'neck-tilt', avantbras: 'forearm-stretch' };
 const has = (items, l) => items.some((i) => l.includes(EX[i.ex]?.group));
 export function warmupFor(items, place = 'maison') {
   const low = has(items, LOWER); const upr = has(items, UPPER); const ok = usable(place === 'dehors' ? 'dehors' : 'maison'); const there = new Set(items.map((i) => i.ex));

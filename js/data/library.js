@@ -1,22 +1,23 @@
 // Bibliothèque : classement, muscles, erreurs fréquentes et exercices ajoutés
 // (salle, poulie, barre, élastiques…). Fusionnée dans EX par exercises.js.
 // Pour ajouter un exercice : une ligne x(...) ici + ses deux poses dans js/art/figure.js.
-// Les exercices d'apprentissage, de souplesse et d'équilibre sont dans moves.js.
+// Les exercices d'apprentissage, de souplesse et d'équilibre sont dans moves.js, la bibliothèque élargie dans ex-haut.js, ex-bas.js et ex-tronc.js.
 // `pat` (famille de mouvement) est la clé des alternatives : même geste, même rôle.
 
 export const GROUPS = {
   pecs: 'Pectoraux', dos: 'Dos', epaules: 'Épaules', biceps: 'Biceps', triceps: 'Triceps',
-  jambes: 'Jambes', fessiers: 'Fessiers', abdos: 'Abdominaux', cardio: 'Cardio', mobilite: 'Mobilité',
+  avantbras: 'Avant-bras', jambes: 'Jambes', fessiers: 'Fessiers', abdos: 'Abdominaux', cou: 'Cou', cardio: 'Cardio', mobilite: 'Mobilité',
 };
 export const MUSCLES = {
   pecs: 'Pectoraux', dorsaux: 'Grand dorsal', trapezes: 'Milieu du dos', deltoides: 'Épaules', deltArr: 'Arrière d’épaule',
   biceps: 'Biceps', triceps: 'Triceps', avantbras: 'Avant-bras', abdos: 'Abdominaux', obliques: 'Obliques', lombaires: 'Bas du dos',
   fessiers: 'Grand fessier', moyen: 'Moyen fessier', quadris: 'Quadriceps', ischios: 'Ischio-jambiers', mollets: 'Mollets',
-  adducteurs: 'Intérieur des cuisses', flechisseurs: 'Avant de la hanche', tibial: 'Avant de la jambe', coeur: 'Cœur et souffle',
+  adducteurs: 'Intérieur des cuisses', flechisseurs: 'Avant de la hanche', tibial: 'Avant de la jambe', trapSup: 'Haut des trapèzes', cou: 'Muscles du cou', coeur: 'Cœur et souffle',
 };
 export const GEAR = {
   corps: 'Poids du corps', tapis: 'Tapis', 'haltères': 'Haltères', 'élastiques': 'Élastiques', banc: 'Banc', barre: 'Barre et disques',
   poulie: 'Câbles', machine: 'Machine', cardio: 'Appareil cardio', traction: 'Barre de traction', 'parallèles': 'Barres parallèles',
+  kettlebell: 'Kettlebells', corde: 'Corde à sauter',
 };
 export const KINDS = { poly: 'Polyarticulaire', iso: 'Isolation', gainage: 'Gainage', cardio: 'Cardio', mob: 'Mobilité' };
 export const DIFF = ['', 'Débutante', 'Intermédiaire', 'Avancée'];
@@ -55,12 +56,25 @@ export const PATTERNS = {
   walk: ['Marche et endurance', 'Respiration libre : tu dois pouvoir parler.', ['cardio']],
   jog: ['Course sur appareil', 'Respiration libre : tu dois pouvoir parler.', ['walk']],
   cardio: ['Cardio sans impact', 'Expire à chaque effort, sans bloquer l’air.', ['walk']],
+  // Familles jamais proposées automatiquement (absentes de CATS dans training.js) : la personne les choisit
+  'front-raise': ['Élévation des bras devant soi', 'Expire en montant, inspire en descendant.', ['push-v']],
+  shrug: ['Haussement d’épaules', 'Expire en montant, inspire en descendant.', []],
+  cuff: ['Rotation de l’épaule', 'Respire calmement, mouvement lent.', []],
+  carry: ['Port de charge', 'Respire régulièrement, sans bloquer l’air.', ['grip']],
+  grip: ['Force de prise', 'Respire calmement, sans bloquer l’air.', ['wrist']],
+  wrist: ['Mouvement du poignet', 'Expire en enroulant, inspire en relâchant.', ['grip']],
+  'hip-add': ['Resserrement des cuisses', 'Expire en resserrant, inspire en ouvrant.', []],
+  'side-flex': ['Inclinaison du buste', 'Inspire en descendant, expire en remontant.', ['side-plank', 'twist']],
+  neck: ['Contrôle du cou', 'Respire calmement, mâchoire détendue.', []],
+  power: ['Mouvement puissant ou technique', 'Inspire et gaine avant l’effort, expire en le terminant.', ['hinge']],
+  impact: ['Cardio avec sauts', 'Expire à chaque effort, sans bloquer l’air.', ['cardio']],
+  steps: ['Montée de marches', 'Respiration libre : tu dois pouvoir dire quelques mots.', ['walk']],
   'mob-haut': ['Mobilité du haut du corps', 'Respiration lente et profonde.', []],
   'mob-bas': ['Mobilité du bassin et des jambes', 'Respiration lente, expire en relâchant.', []],
   souffle: ['Respiration', 'Inspire 4 secondes, expire 6 secondes.', []],
 };
 // Familles que chacun peut désactiver (Sport → Blessures)
-export const BLOCKABLE = ['squat', 'knee-ext', 'knee-flex', 'hinge', 'hip-ext', 'push-v', 'push-h', 'pull-v', 'dip', 'support', 'inversion', 'plank', 'crunch', 'twist', 'calf'];
+export const BLOCKABLE = ['squat', 'knee-ext', 'knee-flex', 'hinge', 'hip-ext', 'push-v', 'push-h', 'pull-v', 'dip', 'support', 'inversion', 'plank', 'crunch', 'twist', 'calf', 'impact', 'power', 'neck'];
 
 // Exercices d'origine : groupe, famille, muscles principaux, secondaires, type, niveau, intensité, erreurs
 export const META = {
@@ -100,12 +114,41 @@ export const META = {
   'arm-swings-cardio': ['cardio', 'cardio', ['coeur'], ['deltoides'], 'cardio', 1, 1, ['Cambrer pendant les moulinets']],
 };
 
-const ZONE = { pecs: 'pecs', dos: 'dos', epaules: 'epaules', biceps: 'bras', triceps: 'bras', jambes: 'jambes', fessiers: 'fessiers', abdos: 'centre', cardio: 'cardio', mobilite: 'mobilite' };
+const ZONE = { pecs: 'pecs', dos: 'dos', epaules: 'epaules', biceps: 'bras', triceps: 'bras', jambes: 'jambes', fessiers: 'fessiers', abdos: 'centre', cardio: 'cardio', mobilite: 'mobilite', avantbras: 'bras', cou: 'dos' };
 export const MORE = [];
 export const x = (id, name, group, pat, prim, sec, gear, kind, lvl, int, target, load, steps, cues, err, easier, harder, warn = '') => {
   const time = typeof target === 'string';
   MORE.push({ lib: true, id, name, group, pat, prim, sec, gear, kind, lvl, int, zone: ZONE[group], type: time ? 'time' : 'reps', target: parseInt(target, 10), load, steps, cues, err, easier, harder, warn, equipment: gear.filter((g) => g !== 'corps') });
 };
+
+// Même exercice, écrit en plus court (fichiers ex-*.js) : listes séparées par des espaces, phrases par « | ».
+// Étoile après l'identifiant : un côté à la fois. Dose : « 3x8-12 » (répétitions) ou « 3x30s ». Zones : « genou2 dos1 ».
+const list = (s) => s.split(' ').filter(Boolean); const parts = (s) => s.split('|');
+export const n = (key, name, group, pat, prim, sec, gear, kind, lvl, int, dose, load, steps, cues, err, easier, harder, warn = '') => {
+  const [, sets, lo, hi, s] = dose.match(/^(\d)x(\d+)(?:-(\d+))?(s?)$/); const top = hi || lo;
+  x(key.replace('*', ''), name, group, pat, list(prim), list(sec), list(gear), kind, lvl, int, s ? top : Number(top), Object.fromEntries(list(load).map((z) => [z.slice(0, -1), Number(z.slice(-1))])), parts(steps), parts(cues), parts(err), easier, harder, warn);
+  Object.assign(MORE.at(-1), { dose: [Number(sets), Number(lo), Number(top)], uni: key.endsWith('*') });
+};
+
+// ---------- Régions du corps, pour parcourir et filtrer la bibliothèque ----------
+// [nom, muscles principaux, précisions : [nom, condition]]. Un exercice se range dans une seule région (regionOf),
+// mais apparaît dans le filtre de chaque région dont il travaille un muscle principal.
+const hits = (...m) => (e) => e.prim.some((p) => m.includes(p));
+export const REGIONS = {
+  pecs: ['Pectoraux', ['pecs']],
+  dos: ['Dos', ['dorsaux', 'trapezes', 'trapSup', 'lombaires'], [['Grand dorsal', hits('dorsaux')], ['Trapèzes', hits('trapezes', 'trapSup')], ['Lombaires', hits('lombaires')]]],
+  epaules: ['Épaules', ['deltoides', 'deltArr'], [['Avant', (e) => ['push-v', 'front-raise', 'inversion', 'support'].includes(e.pat) || (e.pat === 'power' && e.prim.includes('deltoides'))], ['Côté', (e) => e.pat === 'lat-raise'], ['Arrière', hits('deltArr')]]],
+  biceps: ['Biceps', ['biceps']], triceps: ['Triceps', ['triceps']], avantbras: ['Avant-bras', ['avantbras']],
+  abdos: ['Abdominaux et gainage', ['abdos', 'obliques']],
+  quadris: ['Quadriceps', ['quadris']], ischios: ['Ischio-jambiers', ['ischios']], fessiers: ['Fessiers', ['fessiers']],
+  hanches: ['Adducteurs et abducteurs', ['adducteurs', 'moyen'], [['Adducteurs', hits('adducteurs')], ['Abducteurs', hits('moyen')]]],
+  mollets: ['Mollets', ['mollets', 'tibial']], cou: ['Cou', ['cou']], mobilite: ['Mobilité et échauffement', []], cardio: ['Cardio', ['coeur']],
+};
+const LEG = { quadris: 'quadris', ischios: 'ischios', fessiers: 'fessiers', adducteurs: 'hanches', moyen: 'hanches', mollets: 'mollets', tibial: 'mollets' };
+export const regionOf = (e) => (e.group === 'jambes' || e.group === 'fessiers' ? LEG[e.prim[0]] || 'quadris' : e.group);
+export const inRegion = (e, r) => regionOf(e) === r || (e.kind !== 'mob' && REGIONS[r][1].some((m) => e.prim.includes(m)));
+// Faits un côté à la fois, parmi les exercices écrits avant cette précision
+export const UNI = ['triceps-kickback', 'db-row', 'side-plank', 'side-plank-knee', 'clamshell', 'side-leg-raise', 'straight-leg-raise', 'standing-kickback', 'cable-lateral', 'band-leg-curl', 'band-abduction', 'cable-abduction', 'cable-kickback', 'split-squat', 'bulgarian-squat', 'box-pistol', 'assisted-pistol', 'pistol-squat', 'single-bridge', 'one-leg-stand', 'one-leg-reach'];
 
 // ---------- Pectoraux ----------
 x('db-bench', 'Développé couché haltères', 'pecs', 'push-h', ['pecs'], ['triceps', 'deltoides'], ['haltères', 'banc'], 'poly', 2, 2, 10, { epaule: 2, coude: 1, poignet: 1 },

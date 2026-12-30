@@ -32,6 +32,7 @@ import { providerStatus } from '../coach/providers.js';
 const EQUIPMENT = [
   { v: 'tapis', l: 'Tapis' }, { v: 'élastiques', l: 'Élastiques' }, { v: 'haltères', l: 'Haltères' },
   { v: 'traction', l: 'Barre de traction' }, { v: 'parallèles', l: 'Barres parallèles' }, { v: 'banc', l: 'Banc' }, { v: 'barre', l: 'Barre et disques' },
+  { v: 'kettlebell', l: 'Kettlebells' }, { v: 'corde', l: 'Corde à sauter' },
 ];
 
 const field = (label, k, value, { type = 'text', hint = '', ph = '', kind = 'p', step } = {}) => `

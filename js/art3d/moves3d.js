@@ -296,8 +296,10 @@ const LIMBS = ['a', 'al', 'ar', 'l', 'll', 'lr'];
 function full(q) { const o = { p: q.p || [0, 0.897, 0], r: q.r || [0, 0, 0], s: q.s || [0, 0, 0], n: q.n || [0, 0, 0] }; const l = q.l || ST.l; const a = q.a || REST; o.ll = q.ll ? (q.ll.at || q.ll.u ? q.ll : { ...l, ...q.ll }) : l; o.lr = q.lr ? (q.lr.at || q.lr.u ? q.lr : { ...l, ...q.lr }) : l; o.al = q.al || a; o.ar = q.ar || a; if (q.turn) o.turn = q.turn; return o; }
 export function mixPose(a, b, t) {
   const A = full(a); const B = full(b); const o = {}; for (const k of ['p', 'r', 's', 'n', 'turn']) o[k] = blend(A[k], B[k], t);
-  for (const k of ['ll', 'lr', 'al', 'ar']) { const x = A[k]; const y = B[k]; o[k] = !!x.at === !!y.at ? blend(x, y, t, 1) : t < 0.5 ? x : y; } return o;
+  for (const k of ['ll', 'lr', 'al', 'ar']) { const x = A[k]; const y = B[k]; o[k] = !!x.at === !!y.at ? blend(x, y, t, 1) : t <= 0 ? x : t >= 1 ? y : { ...(t < 0.5 ? x : y), mx: [x, y, t] }; } return o;
 }
+// Postures et matériel repris par moves3d-plus.js (bibliothèque élargie)
+export { st, both, two, cam, step, walk, sin, cos, REST, HIPS, GRIP, FLOOR, WALL, RAIL, HANGB, SQ, SQ0, SUP, PRO, PL, SEAT, LONGS, SIDE, QUAD, HANG, CHAIR, BENCH, WALLP, MACH, TOWER, COUNTER, PULLBAR, MAT, MATX, LEVER, R, HOLD, EXPL, CURL0, CURL1, PR0, PR1, LAT0, LAT1, BP0, BP1, PUSHF0, PUSHF1, ROWA, ROWB, HOLDCH, HINGE, DOWNARM, GUARD, FEETB, LUNGEF, THR };
 export const has3d = (id) => Object.hasOwn(MOVES, id);
 export function duration(id) { const m = MOVES[id]; if (m.f) return m.T; const n = m.k.length; const d = m.d || R; let s = 0; for (let i = 0; i < n * 2; i++) s += d[i % d.length]; return s; }
 // Pose au temps t (secondes), avec un léger mouvement de respiration ; phase = avancement de 0 à 1

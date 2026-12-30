@@ -10,20 +10,21 @@ import { lineChart } from '../core/charts.js';
 import { hasFigure, viewer, exo } from '../art/figure.js';
 import { muscleMap } from '../art/muscles.js';
 import { EX, ZONES, targetLabel } from '../data/exercises.js';
-import { GROUPS, GEAR, KINDS, DIFF, PLACES, PATTERNS } from '../data/library.js';
+import { GROUPS, GEAR, KINDS, DIFF, PLACES, PATTERNS, REGIONS, regionOf, inRegion } from '../data/library.js';
 import { BODY } from '../data/injuries.js';
 import { uid } from '../core/db.js';
-import { pref, allowed, whyNot, fits, gearText, muscles, defaults, exHistory, setsText, topKg, kgText, alternatives, suggest, isCardio } from '../core/training.js';
+import { pref, allowed, whyNot, fits, gearText, muscles, defaults, exHistory, setsText, topKg, kgText, alternatives, suggest, isCardio, paramText } from '../core/training.js';
 import { variant } from '../core/training.js';
 import { altCard, peek } from './replace.js';
 import { fiche, confirmTech } from './calis.js';
 import { app } from '../app.js';
 
-const f = { q: '', group: '', gear: '', kind: '', lvl: '', place: '', fav: false };
+const f = { q: '', group: '', sub: '', gear: '', kind: '', lvl: '', place: '', fav: false };
 let pickFor = null; // id de la séance à compléter
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-const matches = (e) => (!f.q || norm(f.q).split(/\s+/).every((w) => norm(`${e.name} ${muscles([...e.prim, ...e.sec])} ${GROUPS[e.group]} ${KINDS[e.kind] || ''} ${gearText(e)} ${PATTERNS[e.pat]?.[0] || ''}`).includes(w))) && (!f.group || e.group === f.group) && (!f.gear || e.gear.includes(f.gear))
+const matches = (e) => (!f.q || norm(f.q).split(/\s+/).every((w) => norm(`${e.name} ${muscles([...e.prim, ...e.sec])} ${GROUPS[e.group]} ${REGIONS[regionOf(e)][0]} ${KINDS[e.kind] || ''} ${gearText(e)} ${PATTERNS[e.pat]?.[0] || ''}`).includes(w))) && (!f.group || inRegion(e, f.group)) && (!f.sub || REGIONS[f.group][2][f.sub][1](e))
+  && (!f.gear || (f.gear === 'corps' ? e.gear.every((g) => g === 'corps' || g === 'tapis') : e.gear.includes(f.gear)))
   && (!f.kind || e.kind === f.kind) && (!f.lvl || e.lvl === Number(f.lvl)) && (!f.place || (f.place === 'salle' ? !pref(e.id).nogear : fits(e, f.place))) && (!f.fav || pref(e.id).fav);
 
 function card(e) {
@@ -34,8 +35,9 @@ function card(e) {
 }
 function listHtml() {
   const l = Object.values(EX).filter(matches);
-  const by = {}; l.forEach((e) => { (by[e.group] ||= []).push(e); });
-  return `<p class="subtle" style="margin:var(--sp-3) 0 0" role="status">${plural(l.length, 'exercice', 'exercices')}</p>${Object.keys(GROUPS).filter((g) => by[g]).map((g) => sec(GROUPS[g], `<div class="exo-grid">${by[g].map(card).join('')}</div>`)).join('')
+  const by = {}; l.forEach((e) => { (by[f.group || regionOf(e)] ||= []).push(e); });
+  if (f.group) by[f.group]?.sort((a, b) => (regionOf(b) === f.group) - (regionOf(a) === f.group)); // d'abord ceux dont c'est la région principale
+  return `<p class="subtle" style="margin:var(--sp-3) 0 0" role="status">${plural(l.length, 'exercice', 'exercices')}</p>${Object.keys(REGIONS).filter((g) => by[g]).map((g) => sec(REGIONS[g][0], `<div class="exo-grid">${by[g].map(card).join('')}</div>`)).join('')
     || empty('Aucun exercice ne correspond. Élargis les filtres, ou ajoute le tien.', { art: 'loupe' })}`;
 }
 const chip = (a, v, l, on) => `<button class="chip" data-a="${a}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
@@ -47,7 +49,8 @@ export function libraryView(sid = null) {
   return page(banner({ tone: 'peach', back: s ? `sport/modele/${s.id}` : 'sport', title: s ? 'Ajouter' : 'Exercices', sub: s ? `À la séance « ${esc(s.name)} »` : 'Touche un mouvement pour le voir en action.' }), `<section class="sec">
       <div class="row"><input class="input grow" type="search" data-c="libQ" data-live value="${esc(f.q)}" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice">
         <button class="icon-btn" data-a="libFilters" aria-label="Filtres">${icon('filter')}${more ? `<b class="dot">${more}</b>` : ''}</button></div>
-      <div class="chips" style="margin-top:var(--sp-3)">${chip('libGroup', '', 'Tous', !f.group)}${Object.entries(GROUPS).map(([k, l]) => chip('libGroup', k, l, f.group === k)).join('')}</div>
+      <div class="chips" style="margin-top:var(--sp-3)">${chip('libGroup', '', 'Tous', !f.group)}${Object.entries(REGIONS).map(([k, [l]]) => chip('libGroup', k, l, f.group === k)).join('')}</div>
+      ${REGIONS[f.group]?.[2] ? `<div class="chips wrap" style="margin-top:var(--sp-2)" role="group" aria-label="Préciser">${REGIONS[f.group][2].map(([l], i) => chip('libSub', i, l, f.sub === String(i))).join('')}</div>` : ''}
       <div id="lib-list">${listHtml()}</div>
       <button class="btn secondary block" style="margin-top:var(--sp-4)" data-a="libNew">${icon('plus')} Ajouter mon propre exercice</button></section>
     ${s ? `<div class="dock"><a class="btn block" href="#/sport/modele/${s.id}">Terminé, ${plural(s.items.length, 'exercice', 'exercices')}</a></div>` : ''}`);
@@ -55,7 +58,7 @@ export function libraryView(sid = null) {
 
 function filterSheet() {
   const row = (t, k, o) => `<h3 class="mini-h">${t}</h3><div class="chips wrap">${chip(k, '', 'Tous', !f[k])}${Object.entries(o).map(([v, l]) => chip(k, v, l, String(f[k]) === v)).join('')}</div>`;
-  const body = () => `${row('Matériel', 'gear', GEAR)}${row('Lieu', 'place', PLACES)}${row('Type', 'kind', KINDS)}${row('Niveau', 'lvl', { 1: DIFF[1], 2: DIFF[2], 3: DIFF[3] })}
+  const body = () => `${row('Matériel', 'gear', { ...GEAR, corps: 'Sans matériel' })}${row('Lieu', 'place', PLACES)}${row('Type', 'kind', KINDS)}${row('Niveau', 'lvl', { 1: DIFF[1], 2: DIFF[2], 3: DIFF[3] })}
     <h3 class="mini-h">Mes préférences</h3><div class="chips wrap">${chip('fav', '1', 'Favoris seulement', f.fav)}</div>
     <div class="grid-2" style="margin-top:var(--sp-4)"><button class="btn secondary" data-a="reset">Effacer</button><button class="btn" data-a="ok">Voir</button></div>`;
   const set = (k) => (el) => { f[k] = el.dataset.v; s.update(body); };
@@ -64,7 +67,7 @@ function filterSheet() {
 
 function customSheet() {
   const v = { name: '', group: 'pecs', gear: [], type: 'reps', zones: [], note: '' };
-  const PRIM = { pecs: ['pecs'], dos: ['dorsaux'], epaules: ['deltoides'], biceps: ['biceps'], triceps: ['triceps'], jambes: ['quadris'], fessiers: ['fessiers'], abdos: ['abdos'], cardio: ['coeur'], mobilite: ['lombaires'] };
+  const PRIM = { pecs: ['pecs'], dos: ['dorsaux'], epaules: ['deltoides'], biceps: ['biceps'], triceps: ['triceps'], jambes: ['quadris'], fessiers: ['fessiers'], abdos: ['abdos'], cardio: ['coeur'], mobilite: ['lombaires'], avantbras: ['avantbras'], cou: ['cou'] };
   const keep = () => { v.name = document.getElementById('cx-name').value; v.note = document.getElementById('cx-note').value; };
   const tog = (k) => (el) => { keep(); const x = el.dataset.v; v[k] = v[k].includes(x) ? v[k].filter((y) => y !== x) : [...v[k], x]; s.update(body); };
   const body = () => `<div class="field"><label for="cx-name">Nom</label><input id="cx-name" class="input" value="${esc(v.name)}" placeholder="Ex. marche fermière"></div>
@@ -97,6 +100,12 @@ const PREFS = [['fav', 'Favori', 'star'], ['avoid', 'À éviter', 'x'], ['nogear
 
 // Variantes du même geste, avec leur fiche : la plus proche qui soit faisable et autorisée
 const ladder = (id) => [[-1, 'Variante plus accessible'], [1, 'Variante plus exigeante']].map(([d, l]) => { const v = variant(id, d); return v ? `<a class="list-item" href="#/sport/exercice/${v}"><span class="thumb fg ${ZONES[EX[v].zone].color}">${exo(v)}</span><span class="grow"><span class="subtle">${l}</span><br><span class="nm">${esc(EX[v].name)}</span></span>${icon('right', 'chev')}</a>` : ''; }).join('');
+// Séries et répétitions suggérées : les mêmes que celles ajoutées à une séance
+function doseText(e) {
+  const d = defaults(e.id); const per = e.uni ? ' de chaque côté' : '';
+  const what = d.mode === 'cardio' ? `${paramText(d)}, à une allure où tu peux parler` : `${plural(d.sets, 'série', 'séries')} de ${d.mode === 'time' ? `${d.sec} secondes` : `${d.reps}${d.repsMax > d.reps ? ` à ${d.repsMax}` : ''} répétitions`}${per}${d.sets > 1 ? `, ${d.rest} secondes de repos` : ''}`;
+  return sec('Séries et répétitions', `<p style="margin-top:0"><b class="num">${what}.</b></p><p class="hint">Repère de départ, à ajuster. Arrête chaque série quand le geste devient moins propre.</p>`);
+}
 export function exerciseView(id, workouts) {
   const e = EX[id]; if (!e) return libraryView();
   const all = exHistory(id, workouts); const hist = all.filter((h) => h.sets.length); const no = whyNot(e); const p = pref(id);
@@ -107,8 +116,8 @@ export function exerciseView(id, workouts) {
   const cal = fiche(id, workouts); const rest = cal && e.steps.length > 2 ? e.steps.slice(1) : e.steps; // en calisthénie, la première étape est la position de départ
   const sg = all.length ? suggest(defaults(id), workouts) : null;
   return `${topbar({ backBtn: 'sport/exercices' })}<div class="wrap"><div class="split exo-top"><div class="exo-head">${viewer(id, { prim: e.prim, sec: e.sec, full: true })}</div><div class="exo-id">
-    <p class="over" style="margin-top:var(--sp-4)">${GROUPS[e.group]}</p><h1>${esc(e.name)}</h1>
-    <p class="tags" style="margin-top:var(--sp-4)"><span class="tag">${esc(gearText(e))}</span>${e.custom ? '<span class="tag">Ajouté par toi</span>' : `<span class="tag">${KINDS[e.kind]}</span><span class="tag">${DIFF[e.lvl]}</span>`}<span class="tag num">${isCardio(e) ? `${e.target / 60} min` : targetLabel(e, e.target)}</span>${cal ? cal.tag : ''}</p>
+    <p class="over" style="margin-top:var(--sp-4)">${REGIONS[regionOf(e)][0]}</p><h1>${esc(e.name)}</h1>
+    <p class="tags" style="margin-top:var(--sp-4)"><span class="tag">${esc(gearText(e))}</span>${e.custom ? '<span class="tag">Ajouté par toi</span>' : `<span class="tag">${KINDS[e.kind]}</span><span class="tag">${DIFF[e.lvl]}</span>`}<span class="tag num">${isCardio(e) ? `${e.target / 60} min` : targetLabel(e, e.target)}</span>${e.uni ? '<span class="tag">Un côté à la fois</span>' : ''}${cal ? cal.tag : ''}</p>
     ${no ? `<p class="note coral" style="margin-top:var(--sp-4)"><span><b>Non proposé dans tes séances.</b> ${esc(no)}.</span></p>` : ''}
     <button class="btn block" style="margin-top:var(--sp-4)" data-a="libAddTo" data-id="${id}">${icon('plus')} Ajouter à une séance</button></div></div>
     <div class="split"><div>
@@ -117,7 +126,7 @@ export function exerciseView(id, workouts) {
       ${e.err.length ? sec('Erreurs fréquentes', `<ul class="dots">${e.err.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${e.warn ? `<p class="note coral" style="margin-top:var(--sp-3)"><span><b>Précaution.</b> ${esc(e.warn)}</span></p>` : ''}${e.kneeNote && whyNot(e) === '' && (state.profile.injuries || []).some((i) => i.zone === 'genou' && i.active !== false) ? `<p class="note" style="margin-top:var(--sp-3)"><span>${esc(e.kneeNote)}</span></p>` : ''}`) : ''}
       ${cal ? cal.safe : ''}
     </div><div>
-      ${cal ? cal.prereq + cal.doses : ''}
+      ${cal ? cal.prereq + cal.doses : e.dose ? doseText(e) : ''}
       ${sec('Muscles', `<div class="mus-row">${muscleMap(e.prim, e.sec)}<div><p><span class="key k1"></span><b>Principaux</b><br>${esc(muscles(e.prim))}</p>${e.sec.length ? `<p><span class="key k2"></span><b>Secondaires</b><br>${esc(muscles(e.sec))}</p>` : ''}</div></div>`)}
       ${e.easier ? sec('Adapter', `<p><b>Plus facile.</b> ${esc(e.easier)}</p><p><b>Plus difficile.</b> ${esc(e.harder)}</p>${ladder(id)}`) : ''}
       ${cal ? cal.next : ''}
@@ -132,7 +141,8 @@ export function exerciseView(id, workouts) {
 }
 
 export const libActions = {
-  libGroup(el) { f.group = el.dataset.v; app.refresh(); },
+  libGroup(el) { f.group = el.dataset.v; f.sub = ''; app.refresh(); },
+  libSub(el) { f.sub = f.sub === el.dataset.v ? '' : el.dataset.v; app.refresh(); },
   libFilters() { filterSheet(); },
   libNew() { customSheet(); },
   async libAdd(el) { if (!(await confirmTech(el.dataset.id))) return; await add(pickFor, el.dataset.id); toast('Ajouté à la séance'); app.refresh(); },

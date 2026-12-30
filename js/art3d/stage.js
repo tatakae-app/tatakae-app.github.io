@@ -2,6 +2,7 @@
 // (rotation, vues, pause, ralenti, muscles, repères d'articulations). Chargé à la demande par js/art/figure.js.
 import { prepare, paint, supported, project } from './engine.js';
 import { MOVES, poseAt, duration, peak, propsOf, camOf } from './moves3d.js';
+import './moves3d-plus.js'; // complète MOVES
 import { solve, sub, len, dot, norm } from './rig.js';
 import { getAvatar } from '../art/avatar.js';
 

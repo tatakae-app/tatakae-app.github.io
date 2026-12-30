@@ -161,6 +161,8 @@ function muscleField(id, rig, q, n, armW, sex) {
     case 'pecs': return tor * sm(0.0, 0.35, nz) * box(shY - (sex === 'f' ? 0.17 : 0.155), shY - 0.012) * (1 - sm(S[0] - 0.015, S[0] + 0.02, x)) * sm(0, 0.02, x);
     case 'dorsaux': return tor * box(pel[1] + 0.19, shY - 0.05, 0.05) * sm(0.02, 0.45, -nz + 0.35 * nx) * sm(0.02, 0.06, x);
     case 'trapezes': return tor * (sm(0.05, 0.4, -nz) * box(shY - 0.16, top + 0.03, 0.03) * (1 - sm(0.045, 0.1, x - Math.max(0, (y - shY + 0.16)) * 0.35)) + 0.9 * box(shY + 0.0, top + 0.05, 0.02) * sm(0.02, 0.05, x) * (1 - sm(0.09, 0.13, x)) * sm(-0.2, 0.2, n[1]));
+    case 'trapSup': return tor * box(shY, top + 0.05, 0.02) * sm(0.02, 0.05, x) * (1 - sm(0.09, 0.13, x)) * sm(-0.2, 0.2, n[1]);
+    case 'cou': return tor * box(top + 0.005, top + 0.085, 0.015) * (1 - sm(0.06, 0.08, x));
     case 'lombaires': return tor * sm(0.2, 0.6, -nz) * box(pel[1] + 0.03, pel[1] + 0.2) * (1 - sm(0.055, 0.09, x));
     case 'abdos': return tor * sm(0.3, 0.65, nz) * box(pel[1] - 0.045, shY - 0.19, 0.025) * (1 - sm(0.065, 0.095, x));
     case 'obliques': return tor * box(pel[1] + 0.02, shY - 0.2) * sm(0.055, 0.1, x) * sm(-0.35, 0.1, nz + 0.2);

@@ -15,7 +15,7 @@ import { ready } from './calis.js';
 export const pref = (id) => state.exPrefs[id] || {};
 export const isBlocked = (e) => (state.profile.blockedPatterns || []).includes(e.pat);
 export const isAvoided = (e) => !!(pref(e.id).avoid || pref(e.id).unable || isBlocked(e));
-export const LOADED = ['haltères', 'barre', 'machine', 'poulie'];
+export const LOADED = ['haltères', 'barre', 'machine', 'poulie', 'kettlebell'];
 export const isLoaded = (e) => e.gear.some((g) => LOADED.includes(g));
 export const isCardio = (e) => e.kind === 'cardio' && e.target >= 300;
 export const muscles = (l) => l.map((m) => MUSCLES[m]).join(', ');
@@ -84,7 +84,7 @@ export function variant(id, dir, place = 'maison', can = () => true) {
   for (const l of LADDERS) { const k = l.indexOf(id); if (k < 0) continue; for (let j = k + dir; j >= 0 && j < l.length; j += dir) if (fits(EX[l[j]], place) && allowed(EX[l[j]]) && can(l[j])) return l[j]; }
   return null;
 }
-export const step = (e) => (mainGear(e) === 'haltères' ? 1 : 2.5);
+export const step = (e) => ({ haltères: 1, kettlebell: 4 }[mainGear(e)] || 2.5);
 const round = (kg, st) => Math.max(st, Math.round(kg / st) * st);
 const goodSets = (h) => { const want = h.mode === 'reps' ? h.plan?.reps : h.plan?.sec; return h.sets.length >= (h.plan?.sets || 1) && h.sets.every((s) => (h.mode === 'reps' ? s.reps : s.sec) >= (want || 0)); };
 
@@ -94,7 +94,8 @@ export function suggest(item, workouts, where = null) {
   const e = EX[item.ex]; if (!e) return null;
   const hist = exHistory(item.ex, workouts); const h = hist[0];
   if (!h) return { kind: 'first', text: isLoaded(e) && item.mode === 'reps' ? 'Première fois : choisis une charge avec laquelle tu ferais facilement 4 à 5 répétitions de plus que prévu.' : 'Première fois : concentre-toi sur le geste, sans chercher la performance.', why: isLoaded(e) && item.mode === 'reps' ? 'Aucune donnée précédente, donc aucune charge proposée.' : '' };
-  const fb = h.fb || {}; const kg = topKg(h); const place = where || h.place || 'maison'; const own = homeSet(e, place); const next = kg && own ? own.find((k) => k > kg) ?? null : kg ? kg + step(e) : null; const st = next ? next - kg : step(e); const gap = diffDays(h.date, today());
+  const fb = h.fb || {}; const kg = topKg(h); const place = where || h.place || 'maison'; const kb = mainGear(e) === 'kettlebell' && place !== 'salle'; const own = kb ? [] : homeSet(e, place); // kettlebell à la maison : poids possédés inconnus, donc aucun autre poids proposé
+  const next = kg && own ? own.find((k) => k > kg) ?? null : kg ? kg + step(e) : null; const st = next ? next - kg : step(e); const gap = diffDays(h.date, today());
   const assisted = item.ex === 'assisted-pullup'; const u = (n) => (item.mode === 'reps' ? `${n} répétitions` : item.mode === 'cardio' ? `${fmtNum(n / 60, 1)} min` : `${n} s`);
   const less = own && kg ? [...own].reverse().find((k) => k < kg) : null; // rien de plus léger : on garde la charge et on retire une série
   const lighter = kg && own ? (less ? { kg: less } : null) : kg && !assisted ? { kg: round(kg * 0.9, st) >= kg ? Math.max(0, kg - st) || null : round(kg * 0.9, st) } : null;
@@ -119,7 +120,7 @@ export function suggest(item, workouts, where = null) {
   const why = `Toutes les séries réussies${twice ? ' deux fois' : ''}, technique bonne, ressenti ${easy ? 'facile' : 'modéré'}.`;
   if (assisted && kg) return { kind: 'up', patch: { kg: Math.max(0, kg - st) }, text: `Tu peux essayer ${kgText(Math.max(0, kg - st))} d’assistance.`, why };
   if (kg && item.mode === 'reps') {
-    if (!next) return item.reps < 20 ? { kind: 'up', patch: { kg, reps: item.reps + 1 }, text: `Garde ${kgText(kg)} et vise ${item.reps + 1} répétitions.`, why: `${why} C’est ton haltère le plus lourd.` } : { kind: 'keep', patch: { kg }, text: `Garde ${kgText(kg)} et ralentis la descente.`, why: `C’est ton haltère le plus lourd. ${e.harder}` };
+    if (!next) return item.reps < 20 ? { kind: 'up', patch: { kg, reps: item.reps + 1 }, text: `Garde ${kgText(kg)} et vise ${item.reps + 1} répétitions.`, why: kb ? `${why} Si tu as une kettlebell plus lourde, tu peux aussi l’essayer.` : `${why} C’est ton haltère le plus lourd.` } : { kind: 'keep', patch: { kg }, text: `Garde ${kgText(kg)} et ralentis la descente.`, why: `${kb ? '' : 'C’est ton haltère le plus lourd. '}${e.harder}` };
     if (st / kg > 0.1 && item.reps < (h.plan?.reps || item.reps) + 1 && item.reps < 15) return { kind: 'up', patch: { kg, reps: item.reps + 1 }, text: `Garde ${kgText(kg)} et vise ${item.reps + 1} répétitions.`, why: `${why} Le cran suivant serait trop grand (plus de 10 %).` };
     const back = item.reps > 12; // charge plus lourde : on repart avec moins de répétitions
     return { kind: 'up', patch: back ? { kg: next, reps: 10 } : { kg: next }, text: `Tu peux essayer ${kgText(next)}${back ? ', en revenant à 10 répétitions' : ''}.`, why };
@@ -143,9 +144,11 @@ export function defaults(id, goal = 'tonifier') {
   const g = GOALS[goal === 'force' && beginner ? 'tonifier' : goal] || GOALS.tonifier;
   const base = { uid: uid(), ex: id, kg: null, note: '' };
   if (isCardio(e)) return { ...base, mode: 'cardio', sets: 1, sec: e.target, rest: 0, restNext: 60 };
-  if (e.type === 'time') return { ...base, mode: 'time', sets: e.kind === 'mob' ? 1 : Math.min(3, g.sets), sec: e.target, rest: e.kind === 'mob' ? 15 : 45, restNext: e.kind === 'mob' ? 15 : 60 };
+  if (e.type === 'time') return { ...base, mode: 'time', sets: e.kind === 'mob' ? 1 : Math.min(e.dose?.[0] || 3, goal === 'geste' ? 2 : 9, e.dose ? 9 : g.sets), sec: e.target, rest: e.kind === 'mob' ? 15 : 45, restNext: e.kind === 'mob' ? 15 : 60 };
   const light = !isLoaded(e); const iso = e.kind === 'iso';
   const [lo, hi] = light && goal !== 'endurance' ? [Math.max(g.reps[0], Math.min(15, e.target)), Math.max(g.reps[1], Math.min(15, e.target))] : g.reps;
+  // Dose écrite pour l'exercice : elle passe avant l'objectif quand le geste est technique, sans charge ou à peu de répétitions
+  if (e.dose && (goal === 'tonifier' || goal === 'geste' || light || e.dose[2] <= 8 || e.kind === 'mob')) return { ...base, mode: 'reps', sets: goal === 'geste' ? Math.min(2, e.dose[0]) : e.dose[0], reps: e.dose[1], repsMax: e.dose[2], rest: e.kind === 'mob' ? 15 : e.dose[2] <= 6 ? 90 : iso ? Math.max(40, g.rest - 15) : g.rest, restNext: e.kind === 'mob' ? 15 : 90 };
   return { ...base, mode: 'reps', sets: e.kind === 'mob' ? 1 : g.sets, reps: lo, repsMax: hi, rest: iso ? Math.max(40, g.rest - 15) : g.rest, restNext: 90 };
 }
 export function lastKg(id, workouts) {
@@ -229,6 +232,7 @@ function closeness(a, b) {
 const GEARDIFF = {
   haltères: 'Charge libre : chaque côté travaille seul, il faut plus de stabilité.', barre: 'Charge libre à deux mains : technique plus exigeante.',
   machine: 'Mouvement guidé : plus simple à stabiliser.', poulie: 'Tension constante du câble du début à la fin.',
+  kettlebell: 'Charge déportée : elle demande plus de contrôle du poignet et du tronc.',
   'élastiques': 'Résistance progressive : c’est la fin du geste qui est la plus dure.', corps: 'Sans charge : ralentis le mouvement pour garder la difficulté.', cardio: 'Sur appareil : allure facile à régler.',
 };
 export function compare(a, b) {

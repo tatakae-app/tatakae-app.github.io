@@ -7,6 +7,7 @@
 
 import { person } from './person.js';
 import { movePoses, MOVE_SETS } from './moves.js';
+import { PLUS } from './moves-plus.js';
 
 const SIDE = { h: [103, 25], n: [100, 42], p: [98, 84], e1: [98, 66], a1: [104, 86], e2: [101, 66], a2: [108, 85], k1: [101, 111], f1: [98, 137], k2: [99, 111], f2: [93, 137], b: 0, t: [10, 1], face: 0 };
 const mir = ([x, y]) => [200 - x, y];
@@ -126,6 +127,10 @@ Object.assign(P, {
 // ---------- Apprentissage, souplesse, équilibre (js/art/moves.js) ----------
 Object.assign(P, movePoses({ SIDE, LIE, BENT, PLANK, LSIDE, LONG, DOWN, front, up, arms, legs, two, P }));
 
+// ---------- Bibliothèque élargie : schémas tirés des mouvements 3D (scripts/poses2d.sh) ----------
+const JOINTS = ['h', 'n', 'p', 'e1', 'a1', 'e2', 'a2', 'k1', 'f1', 'k2', 'f2'];
+for (const [id, [from, to, prop, set]] of Object.entries(PLUS)) P[id] = [from, to].map((q) => { const v = q.split(' ').map(Number); return { ...Object.fromEntries(JOINTS.map((j, i) => [j, [v[i * 2], v[i * 2 + 1]]])), ...(prop && { prop }), ...(set && { set: `+${id}` }) }; });
+
 // ---------- Compagnon : postures hors exercice (préfixe @) ----------
 Object.assign(P, {
   // Fierté : mains sur les hanches, buste ouvert. Étirement : bras en haut, on penche doucement. Repos : assis, appuyé en arrière. Arbre : à genoux, arrosoir en main.
@@ -194,7 +199,7 @@ function draw(id, t, o = {}) {
   const limb = (a, b, c, w) => `<polyline points="${[a, b, c].map((v) => `${r1(v[0])},${r1(v[1])}`).join(' ')}" stroke-width="${w}"/>`;
   const far = limb(q.n, q.e2, q.a2, 7) + limb(q.p, q.k2, q.f2, 9); const near = limb(q.p, q.k1, q.f1, 9) + limb(q.n, q.p, q.p, 15); const arm = limb(q.n, q.e1, q.a1, 7);
   const dbs = q.prop === 'db' || q.prop === 'db1' ? db(q.a1) + (q.prop === 'db' ? db(q.a2) : '') : '';
-  return `${o.bare ? '' : `${q.set ? SETS[q.set] : ''}<path class="f-floor" d="M14 141H186"/>`}${under}<g class="f-man"><g opacity=".5">${far}</g>${near}<circle cx="${r1(q.h[0])}" cy="${r1(q.h[1])}" r="9"/>${arm}</g>${band}${dbs}${over}`;
+  return `${o.bare ? '' : `${q.set?.[0] === '+' ? `<path class="f-prop" d="${PLUS[id][3]}"/>` : q.set ? SETS[q.set] : ''}<path class="f-floor" d="M14 141H186"/>`}${under}<g class="f-man"><g opacity=".5">${far}</g>${near}<circle cx="${r1(q.h[0])}" cy="${r1(q.h[1])}" r="9"/>${arm}</g>${band}${dbs}${over}`;
 }
 
 export const hasFigure = (id) => id?.[0] === '@' || !!P[id];

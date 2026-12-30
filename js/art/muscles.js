@@ -7,6 +7,7 @@ const AREAS = {
   abdos: `<rect x="27.500" y="40" width="9" height="20" rx="4"/>`, obliques: pair(F, 8, 51, 2.4, 7.5, -5), quadris: pair(F, 6.5, 82, 4.6, 13),
   flechisseurs: pair(F, 5.5, 66, 2.6, 4.6, -12), adducteurs: pair(F, 2.6, 80, 1.9, 9), tibial: pair(F, 7, 109, 2.6, 9),
   coeur: '<path d="M35 38c-4-2.600-6-5-6-7.300a3 3 0 0 1 6-1.200 3 3 0 0 1 6 1.200c0 2.300-2 4.700-6 7.300Z"/>',
+  trapSup: pair(B, 8, 25, 5, 2.4, 20) + pair(F, 7.5, 24.5, 4.4, 2, 20), cou: pair(F, 2.4, 20, 1.7, 3.2, -10) + pair(B, 2.2, 19.5, 1.7, 3.4),
   trapezes: `<path d="M${B} 22l8 8-5 6-3 11-3-11-5-6Z"/>`, deltArr: pair(B, 14.5, 29, 4.2, 5), dorsaux: pair(B, 7, 43, 4.4, 8.5, -10), lombaires: pair(B, 3, 56, 2.4, 5.5),
   triceps: pair(B, 17.500, 41, 3, 6.5, 8), fessiers: pair(B, 5.6, 68, 5.4, 6), moyen: pair(B, 9.500, 61, 3.4, 3.4), ischios: pair(B, 6.5, 86, 4.4, 11), mollets: pair(B, 7, 109, 3.6, 8),
 };

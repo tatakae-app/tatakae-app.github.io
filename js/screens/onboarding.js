@@ -26,7 +26,7 @@ import { DAY_LABELS, today } from '../core/dates.js';
 import { prog } from '../core/programday.js';
 import { app } from '../app.js';
 
-export const EQUIP = [['tapis', 'Tapis'], ['élastiques', 'Élastiques'], ['haltères', 'Haltères'], ['traction', 'Barre de traction'], ['parallèles', 'Barres parallèles'], ['banc', 'Banc'], ['barre', 'Barre et disques']];
+export const EQUIP = [['tapis', 'Tapis'], ['élastiques', 'Élastiques'], ['haltères', 'Haltères'], ['traction', 'Barre de traction'], ['parallèles', 'Barres parallèles'], ['banc', 'Banc'], ['barre', 'Barre et disques'], ['kettlebell', 'Kettlebells'], ['corde', 'Corde à sauter']];
 const TOUR = { sport: ['Bouger', 'sport', 'Des séances guidées, de la course, du Pilates, de la marche. Chez toi, en salle ou dehors.'], table: ['Bien manger', 'bowl', 'Des recettes simples, tes menus de la semaine et ta liste de courses. Rien n’est interdit.'], suivi: ['Voir tes progrès', 'progress', 'Force, kilomètres, énergie, sommeil : bien plus que la balance.'], but: ['Avancer vers ton but', 'target', 'Un programme qui part de ton niveau et monte par petites étapes.'], calme: ['Garder l’élan', 'heart', 'Je m’adapte à tes journées. Une pause n’efface jamais ce que tu as fait.'] };
 const AV = [['perso', 'Personnage'], ['teint', 'Teint'], ['cheveux', 'Cheveux']];
 let tour = 'sport'; let av = 'perso'; let more = false; let one = null; let ret = false; let shown = null; let from = 0; // one : réponse en cours de modification ; ret : retour au résumé

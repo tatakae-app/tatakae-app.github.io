@@ -3,9 +3,12 @@
 // les zones sollicitées par chaque exercice sont dans injuries.js.
 // Rien ici ne remplace l'avis d'un kiné ou d'un coach.
 
-import { META, MORE } from './library.js';
+import { META, MORE, UNI } from './library.js';
 import './moves.js'; // complète MORE
 import './calis.js'; // complète MORE
+import './ex-haut.js'; // complète MORE
+import './ex-bas.js'; // complète MORE
+import './ex-tronc.js'; // complète MORE
 
 export const ZONES = {
   pecs: { label: 'Pectoraux', color: 'coral' },
@@ -230,12 +233,14 @@ for (const e of EXERCISES) {
 }
 EXERCISES.push(...MORE);
 
+for (const e of EXERCISES) if (UNI.includes(e.id)) e.uni = true;
+
 export const EX = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 
 // Exercices créés par l'utilisatrice (sans démonstration : on ne montre jamais un faux mouvement)
 export function registerCustom(list) {
   for (const id of Object.keys(EX)) if (EX[id].custom) delete EX[id];
-  const zone = { pecs: 'pecs', dos: 'dos', epaules: 'epaules', biceps: 'bras', triceps: 'bras', jambes: 'jambes', fessiers: 'fessiers', abdos: 'centre', cardio: 'cardio', mobilite: 'mobilite' };
+  const zone = { pecs: 'pecs', dos: 'dos', epaules: 'epaules', biceps: 'bras', triceps: 'bras', jambes: 'jambes', fessiers: 'fessiers', abdos: 'centre', cardio: 'cardio', mobilite: 'mobilite', avantbras: 'bras', cou: 'dos' };
   for (const c of list || []) EX[c.id] = { pat: '', sec: [], kind: 'poly', lvl: 1, int: 2, cues: [], err: [], steps: [], easier: '', harder: '', load: {}, ...c, custom: true, zone: zone[c.group] || 'mobilite', equipment: c.gear.filter((g) => g !== 'corps') };
 }
 
