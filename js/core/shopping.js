@@ -100,7 +100,7 @@ export function buildList(plan, dates, weekDates, cx) {
     cur.extras = [...(cur.extras || []), { id: e.id, q, checked: e.checked, ...(settled(e, key) ? { settled: true } : {}) }];
     map.set(key, cur);
   }
-  // Produits proches regroupés, à la demande : on garde celui qui coûte le moins au poids
+  // Produits proches regroupés d'office (30/12/2026) : on garde celui qui coûte le moins au poids
   const near = {}; for (const it of map.values()) { const f = it.id && ING[it.id].fam; if (f && it.uses.some((u) => scope.has(u.date))) (near[f] ||= []).push(it); }
   const families = Object.values(near).filter((g) => g.length > 1);
   if (cx.eco) for (const g of families) {

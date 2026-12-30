@@ -104,8 +104,8 @@ function renderTabbar(active, hidden, path = '') {
     `<a class="tab side-foot" href="#/recherche" ${active === 'recherche' ? 'aria-current="page"' : ''}>${icon('search')}<span>Rechercher</span></a><a class="tab side-foot last" href="#/programme" ${active === 'programme' ? 'aria-current="page"' : ''}>${icon('target')}<span>Mon programme</span></a>${active === 'programme' && state.prog.status === 'on' && subs ? `<div class="subnav">${subs}</div>` : ''}<button class="tab side-foot last" data-a="__coach">${icon('chat')}<span>Coach</span></button><a class="tab side-foot last" href="#/reglages" ${active === 'reglages' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Réglages</span></a>`;
 }
 
-// Après un geste (un verre d'eau, une habitude), barres et anneaux partent de leur ancienne valeur au lieu de sauter
-const GLIDE = [['.bar i', (e) => e.style.width, (e, v) => { e.style.width = v; }], ['.rings .v', (e) => getComputedStyle(e).strokeDasharray, (e, v) => { e.style.strokeDasharray = v; }]];
+// Après un geste (un verre d'eau, une habitude), les barres partent de leur ancienne valeur au lieu de sauter
+const GLIDE = [['.bar i', (e) => e.style.width, (e, v) => { e.style.width = v; }]];
 const readGlide = () => GLIDE.map(([q, get]) => [...view.querySelectorAll(q)].map(get));
 function glide(old) {
   GLIDE.forEach(([q, get, set], i) => {

@@ -41,7 +41,7 @@ export async function context(dates, plan) {
   await Promise.all(dates.map(async (d) => { const m = (await getDay(d)).meals || {}; for (const [s, x] of Object.entries(m)) (x.status === 'other' ? away : eaten).add(`${d}|${s}`); }));
   // Dernier achat de chaque produit d'Asie, toutes semaines sauf celle-ci : ces paquets durent, on ne les rachète pas d'office
   const recent = {}; for (const p of await allPlans()) if (p.id !== plan?.id) for (const [k, b] of Object.entries(p.shopping?.bought || {})) if (ASIA[k] && b.date && !(recent[k] > b.date)) recent[k] = b.date;
-  return { today: today(), recent, people: state.profile.people || 1, eco: !!state.settings.shopEco, tier: state.settings.priceTier, prices: state.prices, pantry: state.pantry,
+  return { today: today(), recent, people: state.profile.people || 1, eco: true, tier: state.settings.priceTier, prices: state.prices, pantry: state.pantry,
     store: plan?.shopping?.store || state.profile.stores?.[0] || null, away, eaten, memo: new Map() };
 }
 // Tous les écrans partent d'ici : la suite des semaines, ce qu'il reste chez soi, et le budget
@@ -155,7 +155,7 @@ export async function shoppingView() {
       ${tot.buy + check.length ? `<p class="num" style="margin:calc(-1 * var(--sp-1)) 0 var(--sp-3)"><b>${about(tot.all)}</b> à prévoir pour cette liste${check.length ? `, dont ${about(tot.check)} à vérifier chez toi` : ''}${tot.unknown + tot.checkUnknown ? `. ${many(tot.unknown + tot.checkUnknown, 'produit')} sans prix connu, à ajouter` : ''}.</p>` : ''}
       <div class="row" style="max-width:480px"><input id="extra" class="input grow" placeholder="Ex. 6 œufs, 500 g de riz" aria-label="Ajouter un article" autocomplete="off">
         <button class="icon-btn solid" data-a="shAdd" aria-label="Ajouter">${icon('plus')}</button></div>
-      ${near.length || c.cx.eco ? `<div class="row between" style="max-width:480px;margin-top:var(--sp-4)"><div class="grow"><b>Regrouper les produits proches</b><div class="hint">${near.length ? esc(near.map((g) => g.join(' et ')).join(' ; ')) : 'Un seul paquet au lieu de plusieurs'}</div></div>${switchInput('shEco', c.cx.eco, 'Regrouper les produits proches')}</div>` : ''}
+      ${near.length ? `<p class="hint" style="margin:var(--sp-3) 0 0">Produits proches réunis : ${esc(near.map((g) => g.join(' et ')).join(' ; '))}.</p>` : ''}
       ${total && !tot.buy ? `<div class="who-line"><span aria-hidden="true">${figure('@moi', { box: '0 0 96 158' })}</span><p>Tout est dans le panier.</p></div>` : ''}</section>
     <div class="shop-cols">${S.groupByAisle(vis).map((g) => sec(esc(g.label), `${g.aisle === 'asie' ? tripNote(g.items, vis) : ''}${g.items.map(row).join('')}`)).join('') || empty('Rien à acheter pour ces jours.', { art: 'panier' })}
     ${check.length ? sec('À vérifier dans tes placards', `<p class="hint" style="margin:calc(-1 * var(--sp-2)) 0 var(--sp-2)">Comptés dans la prévision tant que tu n’as pas répondu${tot.check ? ` (${about(tot.check)})` : ''}.</p>${check.map((l) => `<div class="shop-item"><button class="shop-main" data-a="shItem" data-k="${esc(l.key)}"><span class="grow"><span class="shop-name">${esc(l.name)}</span><span class="hint">${esc([packLabel(l.id, l.buy, l.u), l.cost != null ? about(l.cost) : l.buy ? 'prix inconnu' : ''].filter(Boolean).join(', '))}</span></span></button>
@@ -298,7 +298,7 @@ export async function composeView(query = {}) {
   if (query.montant && draft?.asked !== query.montant) monthDraft.when = 'rest'; else if (query.mois && monthDraft.asked !== query.mois) monthDraft.when = `m:${today().slice(0, 7)}`;
   if (monthDraft.when.startsWith('m:')) return monthComposeView(query);
   scope = monthDraft.when; const c = await load(composeScope()); const b = c.budget;
-  if (!draft) draft = { amount: null, eco: state.settings.shopEco ?? true, tier: state.settings.priceTier ?? 'eco' };
+  if (!draft) draft = { amount: null, tier: state.settings.priceTier ?? 'eco' };
   if (query.montant && draft.asked !== query.montant) { draft.asked = query.montant; draft.amount = num(query.montant); offer = null; }
   if (draft.amount == null && b.left > 0) { const last = b.mode === 'month' ? diffDays(c.dates[0] || b.from, b.to) + 1 : diffDays(b.from, b.to) + 1; draft.amount = b.mode === 'week' ? Math.round(b.left * 100) / 100 : Math.floor((b.left * c.dates.length) / Math.max(c.dates.length, last)); } // part de ce qui reste
   if (offer && (offer.scope !== c.scope || offer.stamp !== c.plan.updatedAt)) offer = null; // planning changé entre-temps
@@ -308,12 +308,12 @@ export async function composeView(query = {}) {
       <div class="field"><label for="co-a">${b.mode === 'month' && b.amount ? 'Part du budget mensuel pour ces jours (€)' : 'J’ai pour ces courses (€)'}</label><input id="co-a" class="input" inputmode="decimal" placeholder="Ex. 20" data-c="coAmount" value="${draft.amount == null ? '' : esc(String(draft.amount).replace('.', ','))}"></div>
       <div class="row between"><b>Nombre de personnes</b><div class="stepper"><button data-a="coPeople" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${p.people || 1}</span><button data-a="coPeople" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div></section>
     ${sec('Repas hors de chez toi', `<p class="muted">${outs ? `${many(outs, 'repas', 'repas')} au CROUS, à l’extérieur ou libre${outs > 1 ? 's' : ''} : rien à acheter pour ${outs > 1 ? 'eux' : 'lui'}.` : 'CROUS, restaurant, famille… Indique-les pour ne rien acheter en trop.'}</p><a class="txt-btn" href="#/nutrition/planning">Modifier dans le planning${icon('right')}</a>`)}
-    ${sec('Options', `${[['coBreakfast', 'Petits-déjeuners', '', p.breakfast], ['coSnacks', 'Collations', '', p.snacks], ['coDesserts', 'Un dessert au déjeuner et au dîner', '', p.desserts], ['coTier', 'Compter en premiers prix', 'Sinon, au prix médian, marques comprises.', draft.tier === 'eco'], ['coEco', 'Regrouper les produits proches', 'Un seul type de pâtes ou de riz, par exemple.', draft.eco]].map(([k, l, s, on]) => `<div class="row between" style="padding:var(--sp-2) 0"><div class="grow"><b>${l}</b>${s ? `<div class="hint">${s}</div>` : ''}</div>${switchInput(k, on, l)}</div>`).join('')}
+    ${sec('Options', `${[['coBreakfast', 'Petits-déjeuners', '', p.breakfast], ['coSnacks', 'Collations', '', p.snacks], ['coDesserts', 'Un dessert au déjeuner et au dîner', '', p.desserts], ['coTier', 'Compter en premiers prix', 'Sinon, au prix médian, marques comprises.', draft.tier === 'eco']].map(([k, l, s, on]) => `<div class="row between" style="padding:var(--sp-2) 0"><div class="grow"><b>${l}</b>${s ? `<div class="hint">${s}</div>` : ''}</div>${switchInput(k, on, l)}</div>`).join('')}
       <a class="txt-btn" href="#/nutrition/placards">Ce que j’ai déjà : ${many(Object.values(state.pantry).filter((x) => x.qty !== 0).length, 'aliment')}${icon('right')}</a>`)}
     <button class="btn block" style="margin-top:var(--sp-3)" data-a="coGo" data-m="adapt">Partir de mes menus prévus</button><button class="btn block secondary" style="margin-top:var(--sp-3)" data-a="coGo" data-m="fresh">Partir de zéro</button></div>
     <div id="offer">${offer ? offerView(c) : ''}</div></div>`);
 }
-const draftCx = (c) => ({ ...c.cx, strict: true, eco: draft.eco, tier: draft.tier, memo: new Map() });
+const draftCx = (c) => ({ ...c.cx, strict: true, tier: draft.tier, memo: new Map() });
 function offerView(c) {
   const o = offer; const cx = draftCx(c); const list = S.buildList(awake(o.plan), c.dates, c.weekDates, cx); const t = S.totals(list); const left = o.budget - t.all; const sh = S.shared(list).slice(0, 4);
   const fits = left >= -0.005; const hints = [];
@@ -419,18 +419,16 @@ export const shoppingActions = {
   coSwap(el) { const [d, s] = el.dataset.k.split('|'); pickSheet(`Remplacer : ${SLOTS[s].label.toLowerCase()}`, s, offer.plan.days[d][s].r, draftCx(cur), (id) => { S.setMeal(offer.plan, d, s, { r: id }, { filler: fillerFor(offer.plan) }); locked.delete(el.dataset.k); app.refresh(); }); },
   async coAdopt() {
     const plan = await getWeekPlan(cur.weekDates[0]); for (const d of cur.dates) plan.days[d] = offer.plan.days[d];
-    fresh(plan); await savePlan(plan); await saveSettings({ shopEco: draft.eco, priceTier: draft.tier });
+    fresh(plan); await savePlan(plan); await saveSettings({ priceTier: draft.tier });
     offer = null; locked.clear(); draft = null; toast('Menus et liste mis à jour'); app.go('nutrition/courses');
   },
 };
 export const shoppingChanges = {
-  async shEco(el) { await saveSettings({ shopEco: el.checked }); app.refresh(); },
   coAmount(el) { draft.amount = num(el.value); },
   async coBreakfast(el) { await saveProfile({ breakfast: el.checked }); offer = null; monthDraft.offer = null; app.refresh(); },
   async coDesserts(el) { await saveProfile({ desserts: el.checked }); offer = null; monthDraft.offer = null; app.refresh(); },
   async coSnacks(el) { await saveProfile({ snacks: el.checked }); offer = null; monthDraft.offer = null; app.refresh(); },
   coTier(el) { draft.tier = el.checked ? 'eco' : 'std'; app.refresh(); },
-  coEco(el) { draft.eco = el.checked; app.refresh(); },
 };
 export function shoppingMount(root) {
   for (const [id, a] of [['#extra', 'shAdd'], ['#pa-new', 'paAdd'], ['#co-a', root.querySelector('[data-a="moGo"]') ? 'moGo' : 'coGo']]) root.querySelector(id)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); root.querySelector(`[data-a="${a}"]`).click(); } });

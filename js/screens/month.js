@@ -69,7 +69,7 @@ const spentIn = async (m) => (await allPlans()).flatMap(S.purchases).filter((r) 
 export async function monthComposeView(query = {}) {
   const c = await load(monthDraft.when); const m = c.month; const p = state.profile; const D = monthDraft;
   if (D.amount == null || D.of !== (p.budget?.month ?? null)) { D.amount = p.budget?.month ?? null; D.of = p.budget?.month ?? null; } if (query.mois && D.asked !== query.mois) { D.asked = query.mois; D.amount = num(query.mois); D.offer = null; }
-  D.eco ??= state.settings.shopEco ?? true; D.tier ??= state.settings.priceTier ?? 'eco'; D.out ??= [...(p.eatOut?.lunch || [])]; if (D.offer?.month !== m) D.offer = null;
+  D.tier ??= state.settings.priceTier ?? 'eco'; D.out ??= [...(p.eatOut?.lunch || [])]; if (D.offer?.month !== m) D.offer = null;
   const spent = await spentIn(m); const days = c.budget.chunks.flatMap((k) => k.dates); const own = Object.values(state.pantry).filter((x) => x.qty !== 0).length;
   return page(banner({ tone: 'butter', backBtn: 'nutrition/courses', title: 'Préparer mon mois', sub: 'Des menus, une liste, un plafond : ton budget mensuel.' }), `<div class="split"><div>
     <section class="sec">${whenBar()}<p class="hint" style="margin:var(--sp-3) 0 var(--sp-4)">Repas du ${rangeLabel(days, true)}.</p>
@@ -77,7 +77,7 @@ export async function monthComposeView(query = {}) {
       <p class="hint">${spent ? `Déjà dépensé ce mois-là : ${money(spent)}. ${D.amount ? `Il reste ${money(Math.max(0, D.amount - spent))} pour ces repas. ` : ''}` : m === nowM() && today().slice(8) > '03' ? 'Aucun achat noté ce mois-ci. ' : ''}<a href="#/nutrition/achats">${spent ? 'Voir mes achats' : 'Noter un achat déjà fait'}</a></p>
       <div class="row between"><b>Nombre de personnes</b><div class="stepper"><button data-a="coPeople" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${p.people || 1}</span><button data-a="coPeople" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div></section>
     ${sec('Midis au CROUS', `<p class="hint" style="margin:calc(-1 * var(--sp-2)) 0 var(--sp-3)">Ces repas n’entrent pas dans tes courses. Pour un autre repas dehors, passe par le <a href="#/nutrition/planning">planning</a>.</p><div class="chips wrap">${DAY_LABELS.map((d) => `<button class="chip" data-a="moOut" data-v="${d.js}" aria-pressed="${D.out.includes(d.js)}">${d.label}</button>`).join('')}</div>`)}
-    ${sec('Options', `${[['coBreakfast', 'Petits-déjeuners', '', p.breakfast], ['coSnacks', 'Collations', '', p.snacks], ['coDesserts', 'Un dessert au déjeuner et au dîner', '', p.desserts], ['moTier', 'Compter en premiers prix', 'Sinon, au prix médian, marques comprises.', D.tier === 'eco'], ['moEco', 'Regrouper les produits proches', 'Un seul type de pâtes ou de riz, par exemple.', D.eco], ['moFreezer', 'Petit congélateur', 'Environ trois sachets surgelés à la fois.', p.freezer !== 'grand']].map(([k, l, s, on]) => `<div class="row between" style="padding:var(--sp-2) 0"><div class="grow"><b>${l}</b>${s ? `<div class="hint">${s}</div>` : ''}</div>${switchInput(k, on, l)}</div>`).join('')}
+    ${sec('Options', `${[['coBreakfast', 'Petits-déjeuners', '', p.breakfast], ['coSnacks', 'Collations', '', p.snacks], ['coDesserts', 'Un dessert au déjeuner et au dîner', '', p.desserts], ['moTier', 'Compter en premiers prix', 'Sinon, au prix médian, marques comprises.', D.tier === 'eco'], ['moFreezer', 'Petit congélateur', 'Environ trois sachets surgelés à la fois.', p.freezer !== 'grand']].map(([k, l, s, on]) => `<div class="row between" style="padding:var(--sp-2) 0"><div class="grow"><b>${l}</b>${s ? `<div class="hint">${s}</div>` : ''}</div>${switchInput(k, on, l)}</div>`).join('')}
       <a class="txt-btn" href="#/nutrition/placards">Ce que j’ai déjà : ${many(own, 'aliment')}${icon('right')}</a>`)}
     <button class="btn block" style="margin-top:var(--sp-3)" data-a="moGo">Préparer mes courses du mois</button><p class="hint" style="margin-top:var(--sp-3)">Compte une quinzaine de secondes. Tes repas choisis à la main sont gardés.</p></div>
     <div id="offer">${D.offer ? offerView(D.offer) : ''}</div></div>`);
@@ -139,7 +139,7 @@ function ticketSheet(ticket) {
 async function compose() {
   const D = monthDraft; const btns = [...document.querySelectorAll('[data-a="moGo"], [data-a="moIdea"], [data-a="moAdopt"]')]; const main = btns[0]; const amount = num(document.getElementById('co-a').value); if (!amount) { toast('Indique ton budget mensuel', 'alert'); document.getElementById('co-a').focus(); return; }
   D.amount = amount; btns.forEach((b) => { b.disabled = true; }); const say = (t) => { if (main) main.textContent = t; }; const pause = () => new Promise((r) => { setTimeout(r, 0); }); say('Je prépare…'); await new Promise((r) => { setTimeout(r, 40); });
-  const where = app.current.path; const c = await load(D.when); const m = c.month; const spent = await spentIn(m); const cx = { ...c.cx, eco: D.eco, tier: D.tier, memo: new Map() }; const target = await targetNow();
+  const where = app.current.path; const c = await load(D.when); const m = c.month; const spent = await spentIn(m); const cx = { ...c.cx, tier: D.tier, memo: new Map() }; const target = await targetNow();
   const drafts = {}; const draft = async (k) => (drafts[k.week] ||= S.clone(k.plan || await draftWeekPlan(k.week, target)));
   // La fin du mois en cours se passe avant : ce qu'il en restera compte aussi
   const before = []; for (const k of c.chunks.filter((x) => x.month < m)) before.push({ ...k, plan: await draft(k) }); const stock = M.stockAfter(before, c.stock, cx); const chunks = []; const outDays = D.out;
@@ -161,7 +161,7 @@ export const monthActions = {
     // On enregistre exactement ce qui a été chiffré, semaines d'avant comprises : leurs restes comptent dans le total
     const known = new Set((await allPlans()).map((x) => x.id));
     for (const w of new Set([...Object.keys(o.drafts), ...o.chunks.map((k) => k.week)])) { const mine = o.chunks.filter((k) => k.week === w); if (known.has(w) && !mine.length) continue; const plan = known.has(w) ? await getWeekPlan(w) : S.clone(o.drafts[w]); for (const k of mine) for (const d of k.dates) plan.days[d] = k.plan.days[d]; if (mine.length) fresh(plan); await savePlan(plan); }
-    await saveProfile({ budget: { ...(p.budget || {}), mode: 'month', month: o.amount }, eatOut: { dinner: [], ...(p.eatOut || {}), lunch: monthDraft.out } }); await saveSettings({ shopEco: monthDraft.eco, priceTier: monthDraft.tier });
+    await saveProfile({ budget: { ...(p.budget || {}), mode: 'month', month: o.amount }, eatOut: { dinner: [], ...(p.eatOut || {}), lunch: monthDraft.out } }); await saveSettings({ priceTier: monthDraft.tier });
     monthDraft.offer = null; toast('Menus et courses du mois prêts'); app.go('nutrition/courses');
   },
   async moIsMonth() { const b = state.profile.budget; await saveProfile({ budget: { ...b, mode: 'month', month: b.week } }); toast('Budget mensuel enregistré'); app.refresh(); },
@@ -170,6 +170,6 @@ export const monthActions = {
 };
 export const monthChanges = {
   moAmount(el) { monthDraft.amount = num(el.value); },
-  moTier(el) { monthDraft.tier = el.checked ? 'eco' : 'std'; monthDraft.offer = null; app.refresh(); }, moEco(el) { monthDraft.eco = el.checked; monthDraft.offer = null; app.refresh(); },
+  moTier(el) { monthDraft.tier = el.checked ? 'eco' : 'std'; monthDraft.offer = null; app.refresh(); },
   async moFreezer(el) { await saveProfile({ freezer: el.checked ? 'petit' : 'grand' }); monthDraft.offer = null; app.refresh(); },
 };

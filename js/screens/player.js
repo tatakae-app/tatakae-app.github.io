@@ -6,7 +6,7 @@ import { state, allWorkouts, addWorkout, saveGuided } from '../core/state.js';
 import { diffDays, today, shortDate } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { esc, plural, openSheet, confirmSheet, confetti, toast } from '../core/ui.js';
-import { WK, FORMATS, buildSession } from '../data/workouts.js';
+import { WK, FORMATS, buildSession, estimateMinutes } from '../data/workouts.js';
 import { EX, ZONES, targetLabel } from '../data/exercises.js';
 import { afterEffort, phrase, companion } from '../core/motivation.js';
 import { edge } from '../core/layout.js';
@@ -20,6 +20,8 @@ import { sessionWins } from '../core/wins.js';
 import { winList } from './journey.js';
 import { wkLevel } from '../core/coaching.js';
 import { variant } from '../core/training.js';
+import { alreadyForm } from './already.js';
+import { readMin, formatOf } from '../core/already.js';
 import { app } from '../app.js';
 
 const COVER = { A: 'biceps-curl', B: 'side-plank', C: 'shadow-box' };
@@ -164,7 +166,7 @@ function readyView() {
     <div class="player-main"><h1>${esc(WK[S.wid].name)}</h1>
       <p class="muted num">Séance ${FORMATS[S.format].label.toLowerCase()}, ${plural(exCount, 'exercice', 'exercices')} en ${S.steps.length} étapes</p>
       <p class="muted" style="margin-top:var(--sp-4)">Prépare ${gear.slice(0, -1).join(', ')} et ${gear[gear.length - 1]}. En cas de gêne, le bouton <b>Inconfort</b> adapte la séance.</p></div>
-    <div class="player-actions"><button class="btn block" data-a="begin">${icon('play')} Commencer</button></div></div>`;
+    <div class="player-actions"><button class="btn block" data-a="begin">${icon('play')} Commencer</button><button class="txt-btn" style="justify-content:center" data-a="already">${icon('check')} C’est déjà fait</button></div></div>`;
 }
 
 function workView() {
@@ -208,6 +210,7 @@ function doneView() {
       ${endWins({ id: S.id, date: S.date, kind: 'workout', results: S.results, pain: S.pain }, past)}
       <div style="text-align:left;margin-top:var(--sp-4)"><h3 style="margin-bottom:var(--sp-3)">Comment c’était ?</h3>
         <div class="segmented">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, l]) => `<button data-a="feeling" data-v="${v}" aria-pressed="${S.feeling === v}">${l}</button>`).join('')}</div>
+        <div class="field" style="margin:var(--sp-4) 0 0"><label for="pl-min">Durée (min)</label><input id="pl-min" class="input num" inputmode="numeric" autocomplete="off" data-c="min" value="${minutes}"></div>
         <div class="field" style="margin:var(--sp-4) 0 0"><label for="pl-note">Une note (facultatif)</label><input id="pl-note" class="input" data-c="note" value="${esc(S.note)}" placeholder="Ex. haltères plus lourds la prochaine fois"></div>
         ${S.pain.length ? `<div class="note coral" style="margin-top:var(--sp-4)">${icon('bandage')}<div>Tu as signalé une gêne. Pour que les prochaines séances en tiennent compte, ajoute-la dans Sport, Blessures. Si elle persiste, parles-en à un médecin ou à un kiné.</div></div>` : ''}</div></div>
     <div class="player-actions"><button class="btn block" data-a="save">Enregistrer la séance</button></div></div>`;
@@ -282,6 +285,13 @@ const screen = {
   },
   actions: {
     begin() { S.lastAt = Date.now(); away = false; beep(); enterStep(0); },
+    // Notée après coup : toutes les étapes comptent comme prévu, sans dérouler la séance
+    already() {
+      const results = S.steps.map((x) => ({ exId: x.exId, target: x.target, done: x.target, skipped: false, round: x.round })); const { id, wid } = S;
+      alreadyForm({ title: WK[wid].name, guess: estimateMinutes(S.steps), save: async (d) => {
+        await addWorkout({ id, kind: 'workout', workoutId: wid, title: WK[wid].name, format: formatOf(d.minutes), date: d.date, minutes: d.minutes, results, pain: [], feeling: d.feeling, note: '', after: true });
+        S = null; await saveGuided(null); app.go('sport/historique'); } });
+    },
     wake() { S.asleep = false; S.lastAt = Date.now(); const { key } = S; if (current() === key) app.refresh(); else app.go(`seance/${key}`); },
     async saveOld() { S.asleep = false; if (S.phase !== 'done') { S.lastAt = null; finish(); } keep(); if (current() === S.key) app.refresh(); else app.go(`seance/${S.key}`); },
     async restart() {
@@ -353,6 +363,7 @@ const screen = {
   },
   changes: {
     note(el) { S.note = el.value; keep(); },
+    min(el) { const n = readMin(el.value); if (n) S.minutes = n; else toast('Indique la durée en minutes, par exemple 45.', 'alert'); keep(); app.refresh(); },
   },
 };
 

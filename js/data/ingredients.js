@@ -6,7 +6,7 @@
 // a : rayon (AISLES)         pack : plus petit format courant, en unité de base (absent = vendu au détail)
 // w : poids moyen d'une pièce en g (prix au kilo)      each : le prix de référence est à la pièce
 // units : unité de recette → unité de base             al : autres écritures
-// fam : produits proches qui peuvent se remplacer, seulement si la personne le demande
+// fam : produits proches qui peuvent se remplacer : réunis d'office dans les courses
 const c = (n, u, a, o = {}) => ({ n, u, a, ...o });
 export const ING = {
   oeuf: c('Œufs', '', 'proteines', { pack: 6, each: true }),

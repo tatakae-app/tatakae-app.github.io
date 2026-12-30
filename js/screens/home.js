@@ -4,7 +4,7 @@ import { guideCard, guideActions } from './guide.js';
 import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan } from '../core/state.js';
 import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekday, monthKey, monthName, parse } from '../core/dates.js';
 import { icon } from '../core/icons.js';
-import { esc, rings, MOODS, scale, toast, plural } from '../core/ui.js';
+import { esc, MOODS, scale, toast, plural } from '../core/ui.js';
 import { topbar, sec } from '../core/layout.js';
 import { plannedWorkout, workoutsOn, daysAway, lastWorkoutGap, hasCheckin } from '../core/stats.js';
 import { smallWins } from '../core/wins.js';
@@ -14,13 +14,14 @@ import { comebackMessage, restDayMessage } from '../core/motivation.js';
 import { buildSession, estimateMinutes, FORMATS, WK } from '../data/workouts.js';
 import { R, SLOTS, MEAL_OF } from '../data/recipes.js';
 import { eatenMeal } from '../core/intake.js';
-import { landscape, moment } from '../art/scenes.js';
+import { landscape, moment, glass } from '../art/scenes.js';
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { isAvoided, minutesOf, shortTimes } from '../core/training.js';
 import { startLive } from './live.js';
 import { resumeOuting } from './sortie.js';
 import { shortSheet } from './sessions.js';
+import { alreadySheet } from './already.js';
 import { guidedPath, guidedName } from './player.js';
 import { backup, backupDue, snoozeBackup } from '../core/backup.js';
 import { outsideSheet } from './planning.js';
@@ -62,21 +63,22 @@ function summary(planned, done, dayPlan, slot) {
   return `${move}${dish ? ` Et ${when}, ${esc(dish)}.` : ''}`;
 }
 
-// Aujourd'hui en un regard, et tout se note ici : eau, humeur, habitudes. Les mêmes données qu'ailleurs, sans score.
+// Ma journée (refaite le 30/12/2026, sans anneaux, à sa demande) : trois lignes distinctes, l'eau en verres à toucher, le mouvement, les habitudes.
 let habitsOpen = false; let moodOpen = false; // dépliants gardés ouverts pendant qu'on coche
 const HAB = 6; // habitudes visibles d'emblée
-function daySummary(planned, done, day, dayPlan) {
+const dayLine = (cls, ic, name, value, more = '') => `<div class="dl ${cls}"><div class="dl-h"><span class="dl-i">${icon(ic)}</span><h3>${name}</h3><span class="dl-v num">${value}</span></div>${more}</div>`;
+// Toucher un verre remplit jusqu'à lui ; toucher le dernier verre plein le vide. Au-delà de l'objectif, un verre de plus reste possible.
+function waterGlasses(n, goal) {
+  const max = Math.max(n >= goal ? n + 1 : goal, 1);
+  return `<div class="glasses" role="group" aria-label="Verres d’eau">${Array.from({ length: max }, (_, i) => `<button data-a="glass" data-n="${i + 1}" class="${i >= goal ? 'extra' : ''}" aria-pressed="${i < n}" aria-label="Verre ${i + 1}">${glass(i < n)}</button>`).join('')}</div>`;
+}
+function daySummary(planned, done, day) {
   const off = paused('seances'); const quiet = paused('quotidien'); const min = done.reduce((s, w) => s + (w.minutes || 0), 0); const goal = state.profile.waterGoalGlasses || 6; const n = day.water || 0;
-  const list = state.habits.filter((h) => h.active); const ticks = list.filter((h) => day.habits?.[h.id]).length; const slots = Object.keys(dayPlan).filter((s) => !MEAL_OF[s]); const ate = slots.filter((s) => day.meals?.[s]?.status).length;
-  const third = list.length ? { l: 'Habitudes', a: ticks, b: list.length } : { l: 'Repas notés', a: ate, b: slots.length };
-  const rows = [
-    { l: 'Bouger', c: 'var(--coral)', v: done.length ? 1 : 0, t: done.length ? `${min || '—'}<small> min</small>` : off ? '<small>En pause</small>' : planned ? '<small>Prévu</small>' : '<small>Repos</small>' },
-    { l: 'Eau', c: 'var(--water)', v: n / goal, t: `${n}<small>${quiet ? '' : `/${goal}`}<span class="sr-only"> verres</span></small>`, x: `<div class="stepper"><button data-a="water" data-d="-1" aria-label="Retirer un verre" ${n ? '' : 'disabled'}>${icon('minus')}</button><button data-a="water" data-d="1" aria-label="Ajouter un verre">${icon('plus')}</button></div>` },
-    { l: third.l, c: 'var(--sage)', v: third.b ? third.a / third.b : 0, t: `${third.a}<small>${quiet ? '' : `/${third.b}`}</small>` },
-  ];
-  const mood = day.checkin?.mood;
-  return sec('Ma journée', `<div class="day-sum">${rings(rows)}<div class="ds">${rows.map((r) => `<div style="--c:${r.c}" ${r.x ? 'class="act"' : ''}><span><span class="l">${r.l}</span><b class="num">${r.t}</b></span>${r.x || ''}</div>`).join('')}</div></div>
-    ${list.length ? habits(list.slice(0, HAB), day) : ''}${list.length > HAB ? `<details class="fold day-hab" ${habitsOpen ? 'open' : ''}><summary data-a="habOpen"><span>Mes autres habitudes</span>${icon('right', 'chev')}</summary>${habits(list.slice(HAB), day)}</details>` : ''}
+  const list = state.habits.filter((h) => h.active); const ticks = list.filter((h) => day.habits?.[h.id]).length; const mood = day.checkin?.mood;
+  return sec('Ma journée', `<div class="day-lines">
+    ${dayLine('dl-water', 'drop', 'Eau', quiet ? plural(n, 'verre', 'verres') : `${n} sur ${goal} verres`, waterGlasses(n, goal))}
+    ${dayLine('dl-move', 'sport', 'Bouger', done.length ? `${min ? `${min} min` : 'Fait'} ${icon('check')}` : off ? 'En pause' : planned ? 'Prévu aujourd’hui' : 'Repos')}
+    ${list.length ? dayLine('dl-habit', 'leaf', 'Habitudes', quiet ? plural(ticks, 'faite', 'faites') : `${ticks} sur ${list.length}`, `${habits(list.slice(0, HAB), day)}${list.length > HAB ? `<details class="fold day-hab" ${habitsOpen ? 'open' : ''}><summary data-a="habOpen"><span>Mes autres habitudes</span>${icon('right', 'chev')}</summary>${habits(list.slice(HAB), day)}</details>` : ''}`) : ''}</div>
     <details class="fold day-mood" ${moodOpen ? 'open' : ''}><summary data-a="moodOpen"><span>${mood ? `Humeur : ${MOODS[mood - 1].l.toLowerCase()}` : 'Comment tu te sens ?'}</span><span class="link">${mood ? 'Modifier' : 'Noter'} ${icon('right', 'chev')}</span></summary>${scale({ name: 'mood', value: mood, items: MOODS })}
       <div class="row wrap acts"><button class="txt-btn" data-a="coCheck">${ctx.dec.state.known ? 'Mettre à jour mon état' : 'Dire comment je me sens'}</button><a class="txt-btn" href="#/bien-etre">Tout détailler</a></div></details>`);
 }
@@ -121,7 +123,7 @@ function session(planned, done, away) {
   if (planned?.custom) {
     const s = planned.session;
     return `<section class="sec act"><h2>${esc(s.name)}</h2><p class="tagline">${plural(s.items.length, 'exercice', 'exercices')}, environ ${minutesOf(s.items)} min${soft && shortTimes(s.items).length ? '. Après une coupure, une version courte suffit pour reprendre' : ''}</p>${advice()}
-      ${adv() && shortTimes(s.items).length ? `<button class="btn block" data-a="sesShort" data-id="${s.id}" data-m="${Math.max(10, Math.round(minutesOf(s.items) * adv().k))}">${icon('play')} Version allégée</button>` : `<button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button>`}<div class="row wrap" style="gap:0 var(--sp-4);margin-top:var(--sp-1)">${adv() && shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesGo" data-id="${s.id}">Séance complète</button>` : shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${s.id}">J’ai moins de temps</button>` : ''}<a class="txt-btn" href="#/sport/modele/${s.id}">Voir les exercices ${icon('right')}</a></div></section>`;
+      ${adv() && shortTimes(s.items).length ? `<button class="btn block" data-a="sesShort" data-id="${s.id}" data-m="${Math.max(10, Math.round(minutesOf(s.items) * adv().k))}">${icon('play')} Version allégée</button>` : `<button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button>`}<div class="row wrap" style="gap:0 var(--sp-4);margin-top:var(--sp-1)">${adv() && shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesGo" data-id="${s.id}">Séance complète</button>` : shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${s.id}">J’ai moins de temps</button>` : ''}<button class="txt-btn" data-a="sesDone" data-id="${s.id}">C’est déjà fait</button><a class="txt-btn" href="#/sport/modele/${s.id}">Voir les exercices ${icon('right')}</a></div></section>`;
   }
   const w = planned || ctx.fallback;
   const lvl = wkLevel(w.id);
@@ -218,7 +220,7 @@ export default {
           <p class="lead">${summary(planned, done, dp, slot)}</p>${way ? rankPill(way) : ''}</div>
       </header>`;
     const act = `${resumeOuting('course', 'marche')}${now(`${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}`, ctx.dec)}`;
-    const mine = daySummary(planned || ctx.run, done, day, dp); const table = meals(dp, day, slot); const note = notice(day, days, workouts); const week = myWeek(days, workouts);
+    const mine = daySummary(planned || ctx.run, done, day); const table = meals(dp, day, slot); const note = notice(day, days, workouts); const week = myWeek(days, workouts);
     // Grand écran : deux colonnes. L'ordre du code suit toujours l'ordre affiché, pour le clavier et la lecture à voix haute.
     return isWide() ? `<div class="home-cols"><div>${hero}${mine}${note}</div><div>${act}${table}${week}</div></div>`
       : `${hero}<div class="home-flow"><div>${act}</div><div>${mine}</div><div>${table}</div><div>${week}${note}</div></div>`;
@@ -229,17 +231,17 @@ export default {
     ...pauseActions, ...coachActions, ...progActions,
     runGo: (el) => goSession(Number(el.dataset.i), Number(el.dataset.slot)),
     sesShort: (el) => shortSheet(el.dataset.id, Number(el.dataset.m) || null),
+    sesDone: (el) => alreadySheet(state.sessions.find((s) => s.id === el.dataset.id), () => app.refresh()),
     sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),
     habOpen(el) { habitsOpen = !el.parentElement.open; el.parentElement.open = habitsOpen; },
     mealsOpen(el) { mealsOpen = !el.parentElement.open; el.parentElement.open = mealsOpen; },
     moodOpen(el) { moodOpen = !el.parentElement.open; el.parentElement.open = moodOpen; },
     format(el) { format = el.dataset.v; app.refresh(); },
     start: (el) => { format = null; app.go(`seance/${el.dataset.w}/${el.dataset.f}`); },
-    async water(el) {
-      const d = Number(el.dataset.d);
-      const goal = state.profile.waterGoalGlasses || 6;
-      const day = await updateDay(today(), (x) => { x.water = Math.max(0, (x.water || 0) + d); });
-      if (d > 0 && day.water === goal) toast('Objectif d’eau atteint', 'drop');
+    async glass(el) {
+      const k = Number(el.dataset.n); const goal = state.profile.waterGoalGlasses || 6; let was = 0;
+      const day = await updateDay(today(), (x) => { was = x.water || 0; x.water = was === k ? k - 1 : k; });
+      if (was < goal && day.water >= goal) toast('Objectif d’eau atteint', 'drop');
       app.refresh();
     },
     async mood(el) {

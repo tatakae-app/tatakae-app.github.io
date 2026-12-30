@@ -21,6 +21,8 @@ import { warmupFor, cooldownFor, progressOf, mine } from '../core/coaching.js';
 import { PATH } from '../data/paths.js';
 import { openReplace, peek } from './replace.js';
 import { paramSheet, convertSheet } from './sessions.js';
+import { alreadySheet } from './already.js';
+import { readMin, guessMin, tooFast } from '../core/already.js';
 import { endWins } from './player.js';
 import { app } from '../app.js';
 
@@ -141,7 +143,7 @@ function readyView() {
       <div class="list" style="text-align:left">${l.items.map((i) => `<div class="list-item" style="min-height:50px"><span class="grow nm">${esc(EX[i.ex].name)}</span><span class="subtle num">${paramText(i)}</span></div>`).join('')}</div>
       ${canFrame() && !l.short ? `<div class="chips wrap" style="margin-top:var(--sp-4)"><button class="chip" data-a="lvFrame" data-v="warm" aria-pressed="${framed('warm')}">Échauffement, ${shortMin(warmupFor(l.items.filter((i) => !i.w), l.place))} min</button><button class="chip" data-a="lvFrame" data-v="cool" aria-pressed="${framed('cool')}">Retour au calme, ${shortMin(cooldownFor(l.items.filter((i) => !i.w), l.place))} min</button></div>` : ''}
       <p class="hint" style="margin-top:var(--sp-3)">${framed('warm') ? 'Commence' : 'Échauffe-toi 5 minutes, et commence'} chaque exercice chargé par une série légère. Une douleur ? Arrête et touche « Remplacer ».</p></div>
-    <div class="player-actions"><button class="btn block" data-a="lvBegin">${icon('play')} Commencer</button></div></div>`;
+    <div class="player-actions"><button class="btn block" data-a="lvBegin">${icon('play')} Commencer</button><button class="txt-btn" style="justify-content:center" data-a="lvPast">${icon('check')} C’est déjà fait</button></div></div>`;
 }
 
 function lastTime(it) {
@@ -241,7 +243,7 @@ export function recap(w, before) {
       ${i.from && EX[i.from] ? `<br><span class="subtle">À la place de ${esc(EX[i.from].name.toLowerCase())}</span>` : ''}${h && i.sets.length ? `<br><span class="subtle">Avant : ${esc(setsText(h))}${kg && hk && kg !== hk ? ` (${kg > hk ? '+' : '−'}${kgText(Math.abs(kg - hk))})` : ''}</span>` : ''}</span></div>`; }).join('')}</div>${extra ? `<p class="small muted" style="margin:var(--sp-3) 0 0">Et ${plural(extra, 'exercice', 'exercices')} d’échauffement ou de retour au calme.</p>` : ''}`;
 }
 const millMin = (l) => l.items.filter((i) => i.mill).reduce((t, i) => t + i.log.reduce((a, x) => a + (x.sec || 0), 0) / 60, 0);
-const asWorkout = () => { const l = L(); const m = Math.max(l.minutes || activeMin(), Math.round(millMin(l))); return { // une durée de tapis corrigée à la main ne dépasse jamais celle de la séance
+const asWorkout = () => { const l = L(); const m = l.minSet || Math.max(l.minutes || activeMin(), Math.round(millMin(l))); return { // une durée de tapis corrigée à la main ne dépasse jamais celle de la séance
   id: l.id, kind: 'custom', sessionId: l.sessionId, title: l.name, cat: l.cat, place: l.place, date: l.date, minutes: m, format: m < 15 ? 'mini' : m < 25 ? 'short' : 'full', feeling: l.feeling || null, note: l.note || '', pain: l.pain, ...(l.short ? { short: true } : {}), ...(l.path ? { path: l.path } : {}),
   ex: l.items.filter((i) => i.log.length || i.partial).map((i) => ({ ex: i.ex, name: EX[i.ex]?.name, mode: i.mode, plan: { sets: i.partial ? i.log.length : i.sets, reps: i.reps, kg: i.kg, sec: i.sec, ...(i.cut ? { short: true } : {}) }, sets: i.log, ...(i.mill ? { mill: i.mill } : {}), fb: i.fb || null, from: i.from || null, reason: i.reason || null, ...(i.w ? { w: i.w } : {}) })),
 }; };
@@ -266,10 +268,13 @@ const template = () => state.sessions.find((s) => s.id === L().sessionId);
 const newItems = () => { const t = template(); if (!t) return []; return t.items.map((o) => { const i = L().items.find((x) => x.src === o.uid && x.log.length); if (!i) return o; const kg = i.log[i.log.length - 1].kg ?? null; const { log, src, fb, mill, millIn, from, reason, partial, skipped, rampDone, kgFrom, tplSets, tplSec, cut, varied, ...rest } = i; return { ...rest, sets: tplSets || i.sets, ...(tplSec && i.mode !== 'reps' ? { sec: tplSec } : {}), uid: o.uid, kg: i.mode === 'reps' ? kg : null }; }); };
 const changed = () => { const t = template(); return !!t && newItems().some((n, k) => ['ex', 'kg', 'sets', 'reps', 'sec', 'rest'].some((f) => (n[f] ?? null) !== (t.items[k][f] ?? null))); };
 
+// Durée corrigeable : valider une séance après l'avoir faite ne doit pas la noter « 1 min »
+const doneItems = () => L().items.filter((i) => i.log.length).map((i) => ({ ...i, sets: i.log.length }));
+const minField = (w) => { const g = guessMin(doneItems()); return `<div class="field" style="margin-top:var(--sp-4)"><label for="lv-min">Durée de la séance (min)</label><input id="lv-min" class="input num" inputmode="numeric" autocomplete="off" data-c="lvMin" value="${w.minutes}">${!L().minSet && tooFast(w.minutes, doneItems()) ? `<span class="hint">Séance validée après coup ? Mets la vraie durée. Ces séries prennent environ ${g} min. <button class="txt-btn" data-a="lvGuess">Mettre ${g} min</button></span>` : ''}</div>`; };
 function doneView() {
   const w = asWorkout(); const l = L(); const none = !w.ex.some((i) => i.sets.length);
   return `<div class="player plain"><div>${top(1, '')}</div><div class="player-main left"><h1>${none ? 'Rien d’enregistré' : 'Ton bilan'}</h1><p class="muted">${esc(l.name)}</p>${none ? '<p>Aucune série notée pour l’instant.</p>' : `${phrase(...afterEffort({ minutes: w.minutes || 1, pain: l.pain.length > 0, feeling: l.feeling, gap: past[0] ? diffDays(past[0].date, today()) : null, count: past.length + 1 }), { who: true })}${endWins(w, past)}<div style="height:18px"></div>${recap(w, past)}${pathNote(w)}
-      <h3 class="mini-h">Ressenti global</h3><div class="segmented">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, t]) => `<button data-a="lvFeel" data-v="${v}" aria-pressed="${l.feeling === v}">${t}</button>`).join('')}</div>
+      ${minField(w)}<h3 class="mini-h">Ressenti global</h3><div class="segmented">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, t]) => `<button data-a="lvFeel" data-v="${v}" aria-pressed="${l.feeling === v}">${t}</button>`).join('')}</div>
       ${l.pain.length ? `<p class="note coral" style="margin-top:var(--sp-4)"><span>Tu as signalé une douleur. Note-la dans <a class="link" href="#/sport/blessures">Blessures</a> pour que les prochaines séances en tiennent compte.</span></p>` : ''}
       <div class="field" style="margin-top:var(--sp-4)"><label for="lv-gnote">Note (facultatif)</label><input id="lv-gnote" class="input" data-c="lvGNote" value="${esc(l.note || '')}"></div>
       ${changed() ? `<label class="row between" style="margin:var(--sp-1) 0 var(--sp-3);gap:var(--sp-3)"><span>Garder ces réglages pour la prochaine fois<br><span class="subtle">Charges utilisées et exercices remplacés</span></span><span class="switch"><input type="checkbox" data-c="lvKeep" ${l.keep ? 'checked' : ''}><span></span></span></label>` : ''}`}</div>
@@ -350,8 +355,10 @@ export default {
       const j = Chain.toRate(L().items, L().i); if (j >= 0 && Chain.groupOf(L().items, L().i).length > 1) { L().i = j; cur().fb = blankFb(); await commit(); return; }
       await advance();
     },
+    lvPast() { const l = L(); alreadySheet({ id: l.sessionId, name: l.name, cat: l.cat, place: l.place, items: l.items, path: l.path, short: l.short }, async () => { await saveLive(null); app.go('sport/historique'); }); },
+    lvGuess() { L().minSet = guessMin(doneItems()); return commit(); },
     lvFeel(el) { L().feeling = Number(el.dataset.v); return commit(); },
-    async lvBack() { const l = L(); const j = l.items[l.i].fb || l.items[l.i].skipped ? pendingAfter(l.i) : l.i; l.i = j; await enterWork(); },
+    async lvBack() { const l = L(); l.minSet = null; const j = l.items[l.i].fb || l.items[l.i].skipped ? pendingAfter(l.i) : l.i; l.i = j; await enterWork(); },
     async lvSave() {
       const l = L(); if (l.saving) return; l.saving = true;
       if (l.keep && changed()) await putSession({ ...template(), items: newItems() });
@@ -373,6 +380,7 @@ export default {
     async lvMill(el) { const it = cur(); it.millIn = { ...it.millIn, [el.dataset.k]: el.value }; const r = readMill(it); if (!r.error) { if (r.sec) it.log[0].sec = r.sec; if (r.mill) it.mill = r.mill; else delete it.mill; } await save(); },
     async lvKgIn(el) { const n = Number(el.value.replace(',', '.')); L().now.kg = el.value.trim() && Number.isFinite(n) && n > 0 && n <= 500 ? n : null; await save(); },
     async lvNote(el) { cur().fb.note = el.value; await save(); },
+    async lvMin(el) { const n = readMin(el.value); if (!n) { toast('Indique la durée en minutes, par exemple 45.', 'alert'); el.value = asWorkout().minutes; return; } L().minSet = n; await commit(); },
     async lvGNote(el) { L().note = el.value; await save(); },
     async lvKeep(el) { L().keep = el.checked; await save(); },
   },

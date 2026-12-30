@@ -11,6 +11,7 @@ import { banner, page, sec } from '../core/layout.js';
 import { longDate } from '../core/dates.js';
 import { lastBackup } from '../core/backup.js';
 import { readFile, install, inside, undoable, undo } from './restore.js';
+import { legalLinks, legalSheet } from './legal.js';
 import { app } from '../app.js';
 
 const val = (id) => document.getElementById(id)?.value ?? '';
@@ -65,7 +66,7 @@ export const gate = {
     const [title, body] = VIEWS[step]();
     const open = step === 'home' || step === 'choice'; const first = !seen; seen = true; // le soleil ne se lève qu'à l'ouverture
     return `<div class="gate ${open ? 'open' : 'form'} ${first ? 'first' : ''}"><header class="gt-sky">${duskSky()}<div class="gt-name">${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div>${open ? `<h1>${title}</h1>${step === 'home' && found ? '' : '<p>Sport, repas et bien-être, un pas après l’autre.</p>'}` : ''}</header>
-      <section class="gt-sea">${duskSea()}<div class="${open ? 'gt-acts' : 'gt-panel'}">${open ? '' : `<h1>${title}</h1>`}${body}</div></section></div>`;
+      <section class="gt-sea">${duskSea()}<div class="${open ? 'gt-acts' : 'gt-panel'}">${open ? '' : `<h1>${title}</h1>`}${body}${legalLinks()}</div></section></div>`;
   },
   changes: {
     async acFile(el) {
@@ -76,6 +77,7 @@ export const gate = {
   },
   actions: {
     acShow, acHome: () => { file = null; draft = null; step = 'home'; const one = !found && A.accounts().length === 1; go(one ? 'choice' : 'home'); },
+    acLegal: (el) => legalSheet(el.dataset.v),
     acNew: () => go('create'), acLogin: () => go('login'), acForgot: () => { mailWas = val('ac-mail'); go('forgot'); },
     acFree: () => { A.goFree(); location.reload(); },
     acCreate: (el) => once(el, async () => {

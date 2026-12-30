@@ -16,6 +16,7 @@ import * as Chain from '../core/chain.js';
 import { BLOCKS, blockItems } from '../core/coaching.js';
 import { openReplace } from './replace.js';
 import { startLive } from './live.js';
+import { alreadySheet } from './already.js';
 import { guidedPath, guidedName } from './player.js';
 import { on as runOn, weekCount, GOALS as RUN_GOALS } from '../core/run.js';
 import { resumeRun } from './run.js';
@@ -45,7 +46,7 @@ export function sessionsView() {
   return page(banner({ tone: 'peach', back: 'sport', title: 'Mes séances', sub: 'Compose, règle, recommence autant que tu veux.', art: figure('goblet-squat' in EX && allowed(EX['goblet-squat']) ? 'goblet-squat' : 'band-pull-apart', { live: true }) }), `${liveBanner()}${resumeRun()}
     ${kneeOffer()}
     <a class="prog run-prog" href="#/sport/course"><span class="t"><h3>Course à pied</h3><span class="subtle">${runOn(state.run) ? `${esc(RUN_GOALS[state.run.goal])}, semaine ${Math.max(1, state.run.weeks.at(-1).i - state.run.start + 1)} sur ${weekCount(state.run)}` : 'Un programme pour apprendre à courir et progresser'}</span></span>${figure('@run')}</a>
-    <div class="split"><div><section class="sec"><div class="stack-sm"><button class="btn block" data-a="sesNew">${icon('plus')} Créer une séance</button><button class="btn secondary block" data-a="sesPropose">${icon('spark')} M’en proposer une</button></div></section>
+    <div class="split"><div><section class="sec"><div class="stack-sm"><button class="btn block" data-a="sesNew">${icon('plus')} Créer une séance</button><button class="btn secondary block" data-a="sesPropose">${icon('spark')} M’en proposer une</button><button class="btn secondary block" data-a="sesPast">${icon('check')} Noter une séance déjà faite</button></div></section>
       ${sec('Mes séances', l.length ? `<div class="list">${l.map(row).join('')}</div>` : empty('Aucune séance pour l’instant. Crée la tienne, ou pars d’une proposition.', { art: 'sentier' }))}</div>
     <div>${sec('Mes programmes', `${state.programs.length ? `<div class="list">${state.programs.map((p) => `<button class="list-item" data-a="progEdit" data-id="${p.id}"><span class="grow"><span class="nm">${esc(p.name)}</span><br><span class="subtle">${p.active ? 'Actif, ' : ''}${DAY_LABELS.filter((d) => find(p.days[d.js])).map((d) => d.label).join(', ') || 'aucun jour choisi'}</span></span>${p.active ? '<span class="tag sage">Actif</span>' : ''}${icon('right', 'chev')}</button>`).join('')}</div>` : empty('Un programme place tes séances dans la semaine. Quand il est actif, il remplace les séances A, B et C sur l’accueil.', { art: 'carnet', row: true })}
       ${state.sessions.length ? `<button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="progNew">${icon('calendar')} Créer un programme</button>` : ''}`)}</div></div>`);
@@ -71,7 +72,7 @@ export function editorView(id, workouts, dec = null) {
     ${s.items.length ? `<section class="sec"><div class="list"><button class="list-item" data-a="sesConvert" data-id="${id}"><span class="thumb sky">${icon('home')}</span><span class="grow"><span class="nm">Adapter à un autre lieu</span><br><span class="subtle">Mêmes muscles, autre matériel</span></span>${icon('right', 'chev')}</button>
       <button class="list-item" data-a="sesDup" data-id="${id}"><span class="thumb sun">${icon('plus')}</span><span class="grow nm">Dupliquer</span></button>
       <button class="list-item" data-a="sesDel" data-id="${id}"><span class="thumb coral">${icon('trash')}</span><span class="grow nm">Supprimer la séance</span></button></div></section>${dec ? sessionVideos(dec, { id: s.id, name: s.name, custom: true, minutes: minutesOf(s.items) }, s) : ''}
-    <div class="dock"><button class="btn block" data-a="sesGo" data-id="${id}">${icon('play')} Commencer</button>${shortTimes(s.items).length ? `<button class="txt-btn dock-alt" data-a="sesShort" data-id="${id}">J’ai moins de temps</button>` : ''}</div>` : `<section class="sec"><button class="txt-btn" data-a="sesDel" data-id="${id}">${icon('trash')} Supprimer la séance</button></section>`}</div>`);
+    <div class="dock"><button class="btn block" data-a="sesGo" data-id="${id}">${icon('play')} Commencer</button><div class="row wrap dock-alts"><button class="txt-btn" data-a="sesDone" data-id="${id}">${icon('check')} C’est déjà fait</button>${shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${id}">J’ai moins de temps</button>` : ''}</div></div>` : `<section class="sec"><button class="txt-btn" data-a="sesDel" data-id="${id}">${icon('trash')} Supprimer la séance</button></section>`}</div>`);
 }
 
 // ---------- Feuilles ----------
@@ -180,6 +181,14 @@ export const sessionActions = {
   sesPropose() { return proposeSheet(); },
   async sesFav(el) { const s = find(el.dataset.id); await saveSessions(state.sessions.map((x) => (x.id === s.id ? { ...s, fav: !s.fav } : x))); app.refresh(); },
   async sesGo(el) { await startLive(find(el.dataset.id)); },
+  sesDone(el) { alreadySheet(find(el.dataset.id), () => app.go('sport/historique')); },
+  // Choisir une de ses séances, ou composer d'abord celle qu'on vient de faire
+  sesPast() {
+    const l = state.sessions.filter((s) => s.items.some((i) => EX[i.ex]));
+    const sh = openSheet({ title: 'Quelle séance as-tu faite ?', body: `${l.length ? `<div class="list">${l.map((s) => `<button class="list-item" data-a="pick" data-id="${s.id}"><span class="grow"><span class="nm">${esc(s.name)}</span><br><span class="subtle">${plural(s.items.length, 'exercice', 'exercices')}</span></span>${icon('right', 'chev')}</button>`).join('')}</div>` : ''}
+      <div class="stack-sm" style="margin-top:var(--sp-4)"><button class="btn ${l.length ? 'secondary' : ''} block" data-a="make">${icon('plus')} Écrire une nouvelle séance</button><a class="btn secondary block" href="#/sport/activite" data-a="act">Noter seulement une durée</a></div><p class="hint" style="margin-top:var(--sp-3)">Pour une nouvelle séance : ajoute tes exercices, puis touche « C’est déjà fait ».</p>`,
+      actions: { pick: (el) => { sh.close(); alreadySheet(find(el.dataset.id), () => app.go('sport/historique')); }, make: () => { sh.close(); infoSheet(); }, act: () => { sh.close(); app.go('sport/activite'); } } });
+  },
   sesShort(el) { shortSheet(el.dataset.id); },
   async sesDup(el) { const s = find(el.dataset.id); const rec = await putSession({ ...s, id: uid(), name: `${s.name} (copie)`, fav: false, createdAt: Date.now(), items: s.items.map((i) => ({ ...i, uid: uid() })) }); toast('Séance dupliquée'); app.go(`sport/modele/${rec.id}`); },
   async sesDel(el) {

@@ -59,7 +59,6 @@ export const DEFAULT_SETTINGS = {
   trackDays: [],          // jours de suivi (numéro JS) : l'accueil propose alors un point
   reminders: {},          // rappels voulus { sport, point, repas : 'HH:MM' } ; aucun par défaut (js/core/reminders.js)
   glassMl: 250,
-  shopEco: null,          // regrouper les produits proches (null : pas encore choisi)
   priceTier: null,        // 'eco' : premiers prix ; sinon prix médian
   menuBatchDays: [1, 4],  // lundi soir et jeudi soir : batch cooking
 };

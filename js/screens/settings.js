@@ -20,6 +20,7 @@ import { healthView, healthActions } from './health.js';
 import { storesView, storesActions } from './shopping.js';
 import { storeName } from '../core/shopping.js';
 import { creditsView } from './credits.js';
+import { LEGAL, legalView } from './legal.js';
 import { backup, lastBackup } from '../core/backup.js';
 import { gearSummary } from './kitchen.js';
 import { askRegen } from './planning.js';
@@ -141,10 +142,11 @@ ${tracks(p) ? `<a class="list-item" href="#/coach/cycle"><div class="thumb plum"
             </button>
           </div>
         </section>`; }],
-  apropos: ['sun', 'info', 'À propos', () => 'Le sens de TATAKAE, les crédits', () => `<section class="sec about"><div class="about-h">${mark()}<div>${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div></div>
+  apropos: ['sun', 'info', 'À propos', () => 'Le sens de TATAKAE, confidentialité, mentions légales', () => `<section class="sec about"><div class="about-h">${mark()}<div>${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div></div>
           <p>« Bats-toi ! », « Continue de te battre ! ». Contre ce qui te freine : la flemme, le doute, l’envie d’arrêter. Jamais contre ton corps. Une journée ratée ou un nouveau départ ne sont pas des échecs.</p>
           <div class="lex">${Object.values(JA).map((p) => `<div><p class="ja-t" lang="ja">${p.ja}</p><p class="ja-f">« ${p.fr} »</p><p class="ja-r" lang="ja-Latn">${p.ro}</p></div>`).join('')}</div></section>
-        <p class="hint" style="padding:var(--sp-5) 0 0">${APP_NAME}. Les conseils de l’app sont généraux et ne remplacent ni un médecin, ni un kiné, ni un coach diplômé. <a href="#/reglages/credits">Crédits</a></p>`],
+        <section class="sec"><h2>Informations légales</h2><div class="list">${[...Object.entries(LEGAL).map(([k, [t, s]]) => [k, t, s]), ['credits', 'Crédits', 'Démonstrations et cartes']].map(([k, t, s]) => `<a class="list-item" href="#/reglages/${k}"><span class="grow"><span class="nm">${t}</span><br><span class="subtle">${s}</span></span>${icon('right', 'chev')}</a>`).join('')}</div></section>
+        <p class="hint" style="padding:var(--sp-5) 0 0">${APP_NAME}. Les conseils de l’app sont généraux et ne remplacent ni un médecin, ni un kiné, ni un coach diplômé.</p>`],
 };
 
 // Après une restauration : relire toutes les données, puis réafficher
@@ -160,6 +162,7 @@ export default {
     if (sub === 'sante') return healthView();
     if (sub === 'enseignes') return storesView();
     if (sub === 'credits') return creditsView();
+    if (LEGAL[sub]) return legalView(sub);
     if (PARTS[sub]) return page(banner({ tone: 'plain', back: 'reglages', title: PARTS[sub][2] }), `<div class="settings">${await PARTS[sub][4]()}</div>`);
     const s = state.settings; const p = state.profile; const g = state.weeklyGoals;
     const link = (to, tone, ic, name, info) => `<a class="list-item" href="#/${to}"><span class="thumb ${tone}">${icon(ic)}</span><span class="grow"><span class="nm">${name}</span>${info ? `<br><span class="subtle">${info}</span>` : ''}</span>${icon('right', 'chev')}</a>`;
