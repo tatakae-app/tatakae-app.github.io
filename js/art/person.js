@@ -2,8 +2,9 @@
 // Règle : ne jamais redessiner ni déformer les personnages. Seules les couleurs de la peau, des cheveux (et des yeux,
 // qui suivent les cheveux) changent. persos/*.png ne sont pas des images à afficher : trois plans de mesures empilés,
 // produits par docs/avatar-planche/split.js. Plan 1 : clarté, ombre, transparence. Plan 2 : peau, cheveux, tenue.
-// Plan 3 : iris, blanc de l'œil, joues et bouche.
+// Plan 3 : iris, blanc de l'œil, joues et bouche. La tenue de sport se pose par-dessus : outfit.js.
 import { SKINS, HAIRS, getAvatar, cleanAvatar } from './avatar.js';
+import { dress } from './outfit.js';
 
 export const WHO = {
   f: { file: 'fille', cloth: '#D8472A', fill: 113, ink: 38, fade: [1, 0.14, 200, 200], blush: 0.34, bust: [79, 5, 270, 270] },
@@ -61,7 +62,8 @@ const toUrl = (c) => new Promise((ok, no) => { c.toBlob((b) => (b ? ok(URL.creat
 async function make(a) {
   const id = keyOf(a); if (urls.has(id) || pending.has(id)) return; pending.add(id);
   try {
-    const { W, H, px } = await load(a.body); const c = canvas(W, H); c.getContext('2d').putImageData(new ImageData(tint(px, W, H, a), W, H), 0, 0);
+    const { W, H, px } = await load(a.body); const paint = (p, cloth) => { const v = canvas(W, H); v.getContext('2d').putImageData(new ImageData(tint(p, W, H, { ...a, cloth }), W, H), 0, 0); return v; };
+    const c = await dress(paint(px), px, W, H, a.body, paint);
     const [x, y, w, h] = WHO[a.body].bust; const t = canvas(160, 160); const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, x, y, w, h, 0, 0, 160, 160);
     const [full, head] = await Promise.all([toUrl(c), toUrl(t)]); urls.set(id, full); urls.set(keyOf(a, true), head);
     for (const el of document.querySelectorAll('image[data-perso]')) if (urls.has(el.dataset.perso)) el.setAttribute('href', urls.get(el.dataset.perso));
