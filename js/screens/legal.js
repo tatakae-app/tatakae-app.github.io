@@ -7,14 +7,14 @@ import { contactOn } from '../core/contact-key.js';
 
 const UPDATED = '2 janvier 2027';
 const ext = (u, n) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`;
-const EDITOR = 'VALY Eve'; // publié avec son accord (02/01/2027) ; ni adresse postale, ni e-mail
+const EDITOR = 'Eve'; const TIKTOK = '@_ylave_'; // choisis par l'éditrice (02/01/2027) : jamais de nom de famille, d'adresse postale ni d'e-mail
 const KEEP = '3 mois'; // conservation des messages reçus par l'éditeur : un engagement, à tenir vraiment
 const ask = '<a href="#/reglages/contact" data-legal-link>Avis et questions</a>'; const conf = '<a href="#/reglages/confidentialite" data-legal-link>Confidentialité</a>';
 const p = (t) => `<p>${t}</p>`; const ul = (l) => `<ul class="dots">${l.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 
 export const LEGAL = {
   mentions: ['Mentions légales', 'Qui publie et qui héberge l’app', () => [
-    ['Éditrice', `${ul([`Nom : ${EDITOR}`, 'Statut : particulier, application gratuite et non commerciale', 'Directrice de la publication : l’éditrice elle-même'])}${p('TATAKAE ne vend rien et n’affiche aucune publicité.')}${p('TATAKAE est un projet indépendant, sans lien officiel avec les organismes, marques, magasins ou créateurs de vidéos cités dans l’app.')}${contactOn ? p(`Contact : page « ${ask} », dans les réglages, ou « Contact » sur la page d’arrivée.`) : ''}`],
+    ['Éditrice', `${ul([`Prénom : ${EDITOR}`, `Pseudo TikTok : ${ext(`https://www.tiktok.com/${TIKTOK}`, TIKTOK)}`, 'Statut : particulier, application gratuite et non commerciale', 'Directrice de la publication : l’éditrice elle-même'])}${p('TATAKAE ne vend rien et n’affiche aucune publicité.')}${p('TATAKAE est un projet indépendant, sans lien officiel avec les organismes, marques, magasins ou créateurs de vidéos cités dans l’app.')}${contactOn ? p(`Contact : page « ${ask} », dans les réglages, ou « Contact » sur la page d’arrivée.`) : ''}`],
     ['Hébergeur', `${p('GitHub, Inc. (service GitHub Pages)<br>88 Colin P. Kelly Jr. Street<br>San Francisco, CA 94107, États-Unis')}${p(ext('https://github.com', 'github.com'))}`],
     ['Propriété intellectuelle', `${p('Le nom, le logo, les textes, les programmes et les dessins propres à TATAKAE sont protégés. Tu peux les utiliser pour ton usage personnel ; les reproduire ou les diffuser à d’autres fins demande l’accord de l’éditrice. Les contenus d’autres auteurs restent soumis à leurs propres licences.')}${p('Aliments et prix : table Ciqual de l’Anses, Open Food Facts et Open Prices. Vidéos : leurs auteurs, sur YouTube. Démonstrations et cartes : voir les <a href="#/reglages/credits" data-legal-link>crédits</a>.')}`],
     ...(contactOn ? [['Signaler un contenu', `${p(`Si tu as des droits sur un contenu présent dans l’app (recette, texte, image, vidéo) et que tu penses qu’il y est utilisé sans autorisation, écris depuis « ${ask} », sujet « Signaler un contenu (droits d’auteur) », en indiquant :`)}${ul(['le contenu concerné et la page où il se trouve ;', 'le droit invoqué et la raison du signalement ;', 'ton adresse e-mail, pour recevoir une réponse et, si besoin, une demande de justificatif.'])}${p('Chaque signalement est examiné. Le contenu peut être retiré pendant cet examen, puis modifié ou retiré définitivement si la demande est fondée.')}`]] : []),
@@ -22,7 +22,7 @@ export const LEGAL = {
   ]],
   confidentialite: ['Confidentialité', 'Où vont tes données', () => [
     ['En bref', ul([`Tes données restent dans ton navigateur, sur ton appareil. L’éditrice ne les reçoit pas et ne peut pas les lire.${contactOn ? ' Seule exception : ce que tu écris toi-même dans « Avis et questions ».' : ''}`, 'Aucun outil de mesure d’audience, aucun cookie publicitaire, aucune revente.', 'Certaines fonctions contactent un service extérieur. La liste complète est plus bas.'])],
-    ['Qui est responsable ?', p(`${EDITOR}, éditrice de TATAKAE, présentée dans les <a href="#/reglages/mentions" data-legal-link>mentions légales</a>.${contactOn ? ` Pour toute question sur tes données, écris depuis « ${ask} », sujet « Mes données personnelles ». C’est possible même sans compte.` : ''}`)],
+    ['Qui est responsable ?', p(`${EDITOR} (${TIKTOK} sur TikTok), éditrice de TATAKAE, présentée dans les <a href="#/reglages/mentions" data-legal-link>mentions légales</a>.${contactOn ? ` Pour toute question sur tes données, écris depuis « ${ask} », sujet « Mes données personnelles ». C’est possible même sans compte.` : ''}`)],
     ['Ce que l’app enregistre', `${p('Seulement ce que tu notes ou autorises, sur ton appareil :')}${ul([
       '<b>Ton profil</b> : prénom, âge, taille, objectifs, préférences, avatar et réglages.',
       '<b>Ton activité</b> : séances, courses, marches, trajets GPS, programme et progression.',
