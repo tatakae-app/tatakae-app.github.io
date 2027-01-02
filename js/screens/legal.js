@@ -5,7 +5,7 @@ import { icon } from '../core/icons.js';
 import { openSheet } from '../core/ui.js';
 import { contactOn } from '../core/contact-key.js';
 
-const UPDATED = '30 décembre 2026'; // à changer avec l'activation du contact
+const UPDATED = '2 janvier 2027';
 const ext = (u, n) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`;
 const p = (t) => `<p>${t}</p>`; const ul = (l) => `<ul class="dots">${l.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 
