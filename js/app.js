@@ -203,6 +203,7 @@ const onChange = async (ev) => {
   if (!fn) return;
   try { await fn(el, ev); } catch (err) { console.error(err); toast('Oups : ' + err.message, 'alert'); }
 };
+document.addEventListener('submit', (e) => e.preventDefault()); // aucun formulaire ne recharge la page : ce sont les boutons qui agissent
 document.addEventListener('change', onChange);
 document.addEventListener('input', onChange);
 

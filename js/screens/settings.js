@@ -21,6 +21,8 @@ import { storesView, storesActions } from './shopping.js';
 import { storeName } from '../core/shopping.js';
 import { creditsView } from './credits.js';
 import { LEGAL, legalView } from './legal.js';
+import { contactView, contactActions, contactChanges } from './contact.js';
+import { contactOn } from '../core/contact-key.js';
 import { backup, lastBackup } from '../core/backup.js';
 import { gearSummary } from './kitchen.js';
 import { askRegen } from './planning.js';
@@ -163,6 +165,7 @@ export default {
     if (sub === 'sante') return healthView();
     if (sub === 'enseignes') return storesView();
     if (sub === 'credits') return creditsView();
+    if (sub === 'contact' && contactOn) return contactView();
     if (LEGAL[sub]) return legalView(sub);
     if (PARTS[sub]) return page(banner({ tone: 'plain', back: 'reglages', title: PARTS[sub][2] }), `<div class="settings">${await PARTS[sub][4]()}</div>`);
     const s = state.settings; const p = state.profile; const g = state.weeklyGoals;
@@ -173,7 +176,7 @@ export default {
         <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@moi', { box: '0 0 92 150' })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, teint et cheveux</span></span>${icon('right', 'chev')}</a></section>
         ${group('Moi', [accountLink(), part('profil'), link('reglages/preferences', 'sun', 'list', 'Mes préférences', 'Objectifs, rythme, alimentation, rappels'), part('objectifs')])}
         ${group('Mon quotidien', [part('sport'), part('repas'), link('coach/reglage', 'sage', 'target', 'Régler mon coach', 'Profil, cycle, salle ou maison'), link('reglages/pause', 'plum', 'pause', 'Mode pause', pauseSummary())])}
-        ${group('L’application', [part('donnees'), part('connexions'), link('aide', 'coral', 'book', 'Mode d’emploi', 'Visite guidée et toutes les fonctions'), part('apropos')])}
+        ${group('L’application', [part('donnees'), part('connexions'), link('aide', 'coral', 'book', 'Mode d’emploi', 'Visite guidée et toutes les fonctions'), ...(contactOn ? [link('reglages/contact', 'sage', 'chat', 'Avis et questions', 'Écrire à la personne qui gère l’app')] : []), part('apropos')])}
         <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Apparence</h2>
           <div class="segmented">${['auto', 'clair', 'sombre'].map((t) =>
             `<button data-a="theme" data-v="${t}" aria-pressed="${s.theme === t}">${t === 'auto' ? 'Automatique' : t === 'clair' ? 'Clair' : 'Sombre'}</button>`).join('')}</div>
@@ -182,7 +185,7 @@ export default {
   },
 
   changes: {
-    ...pauseChanges,
+    ...pauseChanges, ...contactChanges,
     async p(el) {
       const k = el.dataset.k; let v = el.value;
       if (el.dataset.type === 'number') {
@@ -211,7 +214,7 @@ export default {
   },
 
   actions: {
-    ...pauseActions, ...preferencesActions, ...avatarActions, ...healthActions, ...storesActions, ...accountActions(() => reloadState()),
+    ...pauseActions, ...preferencesActions, ...avatarActions, ...healthActions, ...storesActions, ...contactActions, ...accountActions(() => reloadState()),
     async day(el) {
       const v = Number(el.dataset.v); const cur = new Set(state.profile.trainingDays || []);
       cur.has(v) ? cur.delete(v) : cur.add(v);

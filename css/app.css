@@ -752,3 +752,5 @@ html:has(.gate) { background: var(--paper); } html:has(.gate) body { background:
 .legal p { margin: 0 0 var(--sp-3); line-height: 1.5; } .legal p:last-child { margin-bottom: 0; } .legal .dots { margin: 0 0 var(--sp-3); } .legal .dots li { line-height: 1.5; } .legal .dots li + li { margin-top: var(--sp-2); }
 .gate .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--sp-1); margin: 0 calc(-1 * var(--sp-3)); } .legal-links .txt-btn { min-height: var(--tap); padding: 0 var(--sp-1); font-size: var(--fs-note); color: inherit; }
 @media (max-width: 359px) { .glasses { gap: 0; } }
+.contact { display: grid; gap: var(--sp-4); } .contact .field { margin: 0; } .contact p { margin: 0; } .contact textarea.input { resize: vertical; line-height: 1.46; } .contact [role=alert]:empty { display: none; }
+.ct-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

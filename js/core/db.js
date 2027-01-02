@@ -131,6 +131,15 @@ function validRow(name, r) {
   if (name === 'plans') return DATE.test(r.id) && plain(r.days) && Object.values(r.days).every(plain);
   return DATE.test(r.date) && (name !== 'photos' || (typeof r.blob === 'string' && r.blob.startsWith('data:image/')));
 }
+// Une sauvegarde peut venir de quelqu'un d'autre : aucune balise n'y survit, et les identifiants (posés tels quels dans les pages)
+// perdent < > et ". Un texte normal, « <3 » compris, ne change pas.
+const REF = /^(id|key|k|d|r|f|t|u|v|ex|ean|store|stores|date|from|to|start|end|at|since|slot|status|type|activity|kind|zone|side|level|cat|color|icon|unit|place|theme|mod|tag|step|act)$/;
+const noTag = (s) => s.replace(/<(?=[a-z/!?])/gi, '< '); const bare = (s) => s.replace(/[<>"]/g, '');
+export function tidy(v, k = '') {
+  if (typeof v === 'string') return REF.test(k) ? bare(v) : noTag(v);
+  if (Array.isArray(v)) return v.map((x) => tidy(x, k));
+  return plain(v) ? Object.fromEntries(Object.entries(v).map(([n, x]) => [bare(n), tidy(x, n)])) : v;
+}
 // Lit et vérifie un fichier, sans rien écrire. Toutes les anciennes sauvegardes ont le format 1.
 export async function parseBackup(payload) {
   if (!payload || payload.app !== 'elan' || !plain(payload.data)) throw new Error('Ce fichier n’est pas une sauvegarde TATAKAE.');
@@ -142,7 +151,7 @@ export async function parseBackup(payload) {
     data[name] = [];
     for (const row of rows) {
       if (name === 'kv' && DEVICE_KEYS.includes(row.key)) continue;
-      try { data[name].push(name === 'photos' ? { ...row, blob: await dataURLToBlob(row.blob) } : row); n++; } catch { throw new Error('Une photo de cette sauvegarde est illisible.'); }
+      try { data[name].push(name === 'photos' ? { ...tidy({ ...row, blob: null }), blob: await dataURLToBlob(row.blob) } : tidy(row)); n++; } catch { throw new Error('Une photo de cette sauvegarde est illisible.'); }
     }
   }
   if (!n) throw new Error('Cette sauvegarde est vide.');

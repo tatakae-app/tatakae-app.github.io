@@ -12,6 +12,7 @@ import { longDate } from '../core/dates.js';
 import { lastBackup } from '../core/backup.js';
 import { readFile, install, inside, undoable, undo } from './restore.js';
 import { legalLinks, legalSheet } from './legal.js';
+import { contactSheet } from './contact.js';
 import { app } from '../app.js';
 
 const val = (id) => document.getElementById(id)?.value ?? '';
@@ -34,7 +35,7 @@ const HONEST = 'Ton compte et tes données sont enregistrés dans ce navigateur,
 let step = 'home'; let file = null; let found = null; let draft = null; let code = ''; let copied = true; let mailWas = ''; let seen = false;
 const go = (s) => { step = s; app.refresh(); window.scrollTo(0, 0); };
 const back = `<button class="txt-btn" data-a="acHome">${icon('left')} Retour</button>`;
-const form = (body, action, label) => `<form class="ac-form" onsubmit="return false">${body}<p id="ac-err" class="ac-err" role="alert" hidden></p><button class="btn block" data-a="${action}">${label}</button></form>`;
+const form = (body, action, label) => `<form class="ac-form">${body}<p id="ac-err" class="ac-err" role="alert" hidden></p><button class="btn block" data-a="${action}">${label}</button></form>`;
 const VIEWS = {
   home: () => [found ? 'Tes données sont toujours là' : 'Bienvenue', `${found ? `<p>On a trouvé des données sur cet appareil : ${inside(found)}. Crée ton compte pour les garder avec toi. Rien n’est effacé.</p>` : ''}
     <button class="btn block" data-a="acNew">${found ? 'Créer mon compte' : 'Créer un compte'}</button><button class="btn block on-sea" data-a="acLogin">Se connecter</button>
@@ -77,7 +78,7 @@ export const gate = {
   },
   actions: {
     acShow, acHome: () => { file = null; draft = null; step = 'home'; const one = !found && A.accounts().length === 1; go(one ? 'choice' : 'home'); },
-    acLegal: (el) => legalSheet(el.dataset.v),
+    acLegal: (el) => (el.dataset.v === 'contact' ? contactSheet() : legalSheet(el.dataset.v)),
     acNew: () => go('create'), acLogin: () => go('login'), acForgot: () => { mailWas = val('ac-mail'); go('forgot'); },
     acFree: () => { A.goFree(); location.reload(); },
     acCreate: (el) => once(el, async () => {
@@ -115,7 +116,7 @@ export async function accountView() {
 }
 
 const reask = (title, body, label, fn, danger) => { // demande le mot de passe dans une feuille
-  const s = openSheet({ title, body: `<form onsubmit="return false">${body}<p id="ac-err" class="ac-err" role="alert" hidden></p><button class="btn block ${danger ? 'solid-danger' : ''}" data-a="ok">${label}</button></form>`, actions: { acShow, ok: (el) => once(el, () => fn(s)) } });
+  const s = openSheet({ title, body: `<form>${body}<p id="ac-err" class="ac-err" role="alert" hidden></p><button class="btn block ${danger ? 'solid-danger' : ''}" data-a="ok">${label}</button></form>`, actions: { acShow, ok: (el) => once(el, () => fn(s)) } });
 };
 export const accountActions = (reloadState) => ({
   acOpen: () => { A.openGate(); location.reload(); },

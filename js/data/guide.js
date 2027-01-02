@@ -100,6 +100,7 @@ export const GUIDE = [
     { q: 'Sauvegarder ou changer d’appareil', steps: ['Dans « Mon compte », touche « Sauvegarder ».', 'Garde le fichier en lieu sûr.', 'Sur l’autre appareil, choisis « Restaurer une sauvegarde ».'], to: 'reglages/compte', go: 'Ouvrir mon compte', tip: 'Il n’y a pas de synchronisation automatique : chaque appareil garde ses données.' },
     { q: 'Recevoir des rappels', steps: ['Ouvre « Mes préférences », puis « Rappels ».', 'Choisis ce que tu veux et l’heure.', 'Ajoute-les au calendrier de ton téléphone.'], to: 'reglages/preferences', go: 'Régler mes rappels', tip: 'L’app ne peut pas t’envoyer de notification quand elle est fermée.' },
     { q: 'Ajouter mes pas et mon sommeil', steps: ['Crée une fois le raccourci expliqué dans la page.', 'Lance-le, puis reviens coller tes données.'], to: 'reglages/sante', go: 'Voir comment faire', tip: 'Cela demande un iPhone et l’app Raccourcis.' },
+    { q: 'Poser une question ou donner mon avis', steps: ['Choisis un sujet et écris ton message.', 'Laisse ton e-mail seulement si tu veux une réponse.', 'Touche « Envoyer ».'], to: 'reglages/contact', go: 'Écrire un message', when: 'contact', tip: 'Aucune de tes données de l’app n’est jointe.' },
     { q: 'Dire quel matériel de cuisine j’ai', steps: ['Coche tes appareils.', 'Les recettes impossibles chez toi ne sont plus proposées.'], to: 'nutrition/materiel', go: 'Ouvrir mon matériel' },
   ] },
 ];

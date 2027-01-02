@@ -1,5 +1,6 @@
 // Tutoriel : visite guidée (#/visite/<étape>) et mode d'emploi (#/aide). Textes dans js/data/guide.js.
 // La visite reprend la scène de la mise en route. Elle ne change aucune donnée, sauf settings.guide (vue ou refusée).
+import { contactOn } from '../core/contact-key.js';
 import { VISIT, GUIDE } from '../data/guide.js';
 import { state, saveSettings } from '../core/state.js';
 import { tracks } from '../core/cycle.js';
@@ -42,7 +43,7 @@ export const visit = {
 
 // ---------- Mode d'emploi ----------
 const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'\u00a0]/g, ' ').replace(/œ/g, 'oe');
-const mine = (it) => (it.when === 'weight' ? !!state.settings.trackWeight : it.when === 'cycle' ? tracks(state.profile) : true);
+const mine = (it) => (it.when === 'weight' ? !!state.settings.trackWeight : it.when === 'cycle' ? tracks(state.profile) : it.when === 'contact' ? contactOn : true);
 const topic = (it) => `<details class="fold" data-t="${plain([it.q, ...it.steps, it.tip || ''].join(' ')).replace(/"/g, '')}"><summary>${it.q}${icon('right', 'chev')}</summary><div class="gd-how"><ol>${it.steps.map((s) => `<li>${s}</li>`).join('')}</ol>${it.tip ? `<p class="hint">${it.tip}</p>` : ''}${it.to ? `<a class="btn secondary small" href="#/${it.to}">${it.go}</a>` : ''}</div></details>`;
 
 export const guide = {

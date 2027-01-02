@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
+  <!-- Seuls ces services peuvent être contactés, et seul le code de l’app peut s’exécuter. Contrôle : scripts/tests-securite.sh -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-lz61iOyi5TZBaXXUuYFS7+djWBvwxaAkX3wbWuWc0EM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://tiles.openfreemap.org https://data.geopf.fr https://world.openfoodfacts.org https://search.openfoodfacts.org https://www.youtube.com; frame-src https://www.youtube-nocookie.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>TATAKAE</title>
@@ -41,6 +43,7 @@
       var d = document.getElementById('splash-help'); if (!d) { d = document.createElement('div'); d.id = 'splash-help'; d.setAttribute('role', 'alert'); d.innerHTML = '<span></span><button type="button">Réessayer</button>'; d.lastChild.onclick = function () { location.reload(); }; s.appendChild(d); }
       d.firstChild.textContent = t;
     };
+    window.addEventListener('error', function (e) { if (e.target && e.target.id === 'app-js') window.splashHelp('L’app n’a pas pu se charger. Vérifie ta connexion, puis réessaie. Tes données ne sont pas touchées.'); }, true);
     setTimeout(function () { if (!document.getElementById('splash-help')) window.splashHelp('L’ouverture prend plus de temps que prévu. Tes données ne sont pas touchées.'); }, 12000);
   </script>
   <div id="app" class="app">
@@ -49,6 +52,6 @@
   </div>
   <div id="overlay-root"></div>
   <noscript>TATAKAE a besoin de JavaScript pour fonctionner.</noscript>
-  <script type="module" src="js/app.js" onerror="splashHelp('L’app n’a pas pu se charger. Vérifie ta connexion, puis réessaie. Tes données ne sont pas touchées.')"></script>
+  <script type="module" src="js/app.js" id="app-js"></script>
 </body>
 </html>
