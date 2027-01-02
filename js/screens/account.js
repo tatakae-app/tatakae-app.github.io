@@ -13,6 +13,7 @@ import { lastBackup } from '../core/backup.js';
 import { readFile, install, inside, undoable, undo } from './restore.js';
 import { legalLinks, legalSheet } from './legal.js';
 import { contactSheet } from './contact.js';
+import { here, canAsk, installed, askInstall, onInstall } from '../core/install.js';
 import { app } from '../app.js';
 
 const val = (id) => document.getElementById(id)?.value ?? '';
@@ -52,6 +53,31 @@ const VIEWS = {
   code: () => ['Ton code de secours', `${codeBox(code)}${copied ? '' : '<p class="hint">Il manquait de la place pour garder une copie de sécurité. Tes données sont intactes : fais une sauvegarde depuis « Mon compte ».</p>'}<button class="btn block" data-a="acDone">Je l’ai noté</button>`],
 };
 
+// ---------- Installer d'abord ----------
+let skip = false; const LINK = `${globalThis.location?.origin || ''}/`;
+const last = 'Ouvre TATAKAE depuis sa nouvelle icône, et crée ton compte là.';
+const HOW = {
+  inapp: (w) => [`Touche ${icon('dots')} ou ${icon('share')}, souvent en haut à droite.`, `Choisis « Ouvrir dans le navigateur »${w.ios ? ' ou « Ouvrir dans Safari »' : ''}.`, 'La suite s’affiche là-bas : il reste à installer l’app.'],
+  ios: () => [`Touche Partager ${icon('share')}. Tu ne le vois pas ? Touche d’abord ${icon('dots')}.`, 'Fais défiler la liste, puis choisis « Sur l’écran d’accueil ».', 'Touche « Ajouter ». Si on te propose de l’ouvrir en app web, laisse activé.', last],
+  android: () => ['Ouvre le menu du navigateur, souvent trois points en haut à droite.', 'Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».', last],
+  mac: () => ['Dans la barre de menus, ouvre « Fichier ».', 'Choisis « Ajouter au Dock », puis « Ajouter ».', last],
+  desk: () => ['Clique sur l’icône d’installation, à droite de la barre d’adresse.', 'Confirme avec « Installer ».', last],
+};
+VIEWS.install = () => {
+  if (installed()) return ['C’est installé', `<p>${last}</p><p class="muted">L’icône peut mettre quelques instants à apparaître. Tu peux ensuite fermer cette page.</p>`];
+  const w = here(); const inapp = w.kind === 'inapp'; const ask = canAsk() && !inapp;
+  const why = inapp ? 'Cette page est ouverte à l’intérieur d’une autre app. On ne peut pas installer TATAKAE d’ici, et un compte créé ici pourrait se perdre.'
+    : w.kind === 'ios' || w.kind === 'mac' ? 'Ton compte se crée une seule fois, directement dans l’app. Un compte créé ici, dans le navigateur, ne s’y retrouverait pas.'
+      : 'Ton compte se crée une seule fois, directement dans l’app. C’est gratuit et rapide.';
+  return [inapp ? 'Ouvre ton navigateur' : 'Installe d’abord l’app', `<p>${why}</p>
+    ${ask ? `<button class="btn block" data-a="acInstall">${icon('download')} Installer TATAKAE</button><p class="muted">${last}</p>` : `<ol class="in-steps">${HOW[w.kind](w).map((s) => `<li><span>${s}</span></li>`).join('')}</ol>`}
+    ${inapp ? `<button class="btn block" data-a="acCopy">Copier le lien</button><p class="hint">Ou tape cette adresse dans ${w.ios ? 'Safari' : 'Chrome'} : <b class="in-link">${esc(LINK)}</b></p>` : '<p class="hint">Déjà installée ? Ferme cette page et ouvre l’app depuis son icône.</p>'}
+    <button class="txt-btn" data-a="acSkip">Continuer sans installer</button>`];
+};
+onInstall(() => { if (step === 'install') app.refresh(); });
+// Sur iPhone et dans une autre app, la copie hors ligne faite ici ne servirait pas à l'app installée : rien n'est téléchargé pour rien
+export const passing = () => step === 'install' && ['ios', 'mac', 'inapp'].includes(here().kind);
+
 async function finish({ take }) {
   const r = await A.create({ ...draft, take }); code = r.code; copied = r.copied;
   if (file) {
@@ -63,7 +89,7 @@ async function finish({ take }) {
 export const gate = {
   title: 'Bienvenue',
   async render() {
-    if (step === 'home') { found = await A.orphan().catch(() => null); if (!found && A.accounts().length === 1 && !file) step = 'login'; }
+    if (step === 'home') { found = await A.orphan().catch(() => null); if (!found && A.accounts().length === 1 && !file) step = 'login'; else if (!found && !A.accounts().length && !file && !skip && !['app', 'none'].includes(here().kind)) step = 'install'; }
     const [title, body] = VIEWS[step]();
     const open = step === 'home' || step === 'choice'; const first = !seen; seen = true; // le soleil ne se lève qu'à l'ouverture
     return `<div class="gate ${open ? 'open' : 'form'} ${first ? 'first' : ''}"><header class="gt-sky">${duskSky()}<div class="gt-name">${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div>${open ? `<h1>${title}</h1>${step === 'home' && found ? '' : '<p>Sport, repas et bien-être, un pas après l’autre.</p>'}` : ''}</header>
@@ -80,6 +106,8 @@ export const gate = {
     acShow, acHome: () => { file = null; draft = null; step = 'home'; const one = !found && A.accounts().length === 1; go(one ? 'choice' : 'home'); },
     acLegal: (el) => (el.dataset.v === 'contact' ? contactSheet() : legalSheet(el.dataset.v)),
     acNew: () => go('create'), acLogin: () => go('login'), acForgot: () => { mailWas = val('ac-mail'); go('forgot'); },
+    acSkip: () => { skip = true; go('home'); }, acInstall: (el) => once(el, askInstall),
+    acCopy: async () => { try { await navigator.clipboard.writeText(LINK); toast('Lien copié : colle-le dans ton navigateur'); } catch { toast('Copie impossible ici : recopie l’adresse affichée', 'alert'); } },
     acFree: () => { A.goFree(); location.reload(); },
     acCreate: (el) => once(el, async () => {
       const d = { email: val('ac-mail'), pass: val('ac-pass'), stay: document.getElementById('ac-stay').checked }; A.check(d); draft = d;

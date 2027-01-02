@@ -24,7 +24,7 @@ import settings from './screens/settings.js';
 import onboarding from './screens/onboarding.js';
 import { guide, visit } from './screens/guide.js';
 import { firstTime } from './core/onboarding.js';
-import { gate } from './screens/account.js';
+import { gate, passing } from './screens/account.js';
 import { gated } from './core/account.js';
 import parcours from './screens/parcours.js';
 import sortie from './screens/sortie.js';
@@ -235,7 +235,7 @@ async function boot() {
   if (gated()) {
     locked = true; document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light';
     try { await render(); } catch (err) { console.error(err); window.splashHelp?.('Tes données n’ont pas pu être ouvertes. Elles ne sont pas effacées : ferme les autres fenêtres de l’app, puis réessaie.'); return; }
-    unveil(); offline(); return;
+    unveil(); if (!passing()) offline(); return;
   }
   try { await loadState(); } catch (err) { // base locale illisible : on l'explique au lieu de rester sur l'écran de lancement
     console.error(err); window.splashHelp?.('Tes données n’ont pas pu être ouvertes. Elles ne sont pas effacées : ferme les autres fenêtres de l’app, puis réessaie.'); return;
@@ -258,7 +258,7 @@ function unveil() {
 function offline() {
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if ('serviceWorker' in navigator && (window.isSecureContext || local)) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => { watchUpdates(r); navigator.serviceWorker.ready.then((k) => setTimeout(() => k.active?.postMessage('medias'), 4000)); }).catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => { watchUpdates(r); if (!locked) navigator.serviceWorker.ready.then((k) => setTimeout(() => k.active?.postMessage('medias'), 4000)); }).catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));
   }
 }
 boot();

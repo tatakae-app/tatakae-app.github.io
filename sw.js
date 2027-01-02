@@ -4,11 +4,11 @@
 // deux versions ne se mélangent jamais.
 // Le nom du cache est remplacé par le numéro de version à chaque mise en ligne : c'est lui qui
 // déclenche la mise à jour. Aucune donnée personnelle ne transite ici : elles restent dans IndexedDB.
-const CACHE = 'elan-20270102181652';
+const CACHE = 'elan-20270102183007';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './css/parcours.css', './css/onboarding.css',
   './icons/icon.svg', './icons/icon-app.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.ico',
-  './js/app.js', './js/core/db.js', './js/core/merge.js', './js/core/account.js', './js/screens/account.js', './js/screens/restore.js', './js/core/dates.js', './js/core/ui.js', './js/core/icons.js',
+  './js/app.js', './js/core/db.js', './js/core/merge.js', './js/core/account.js', './js/core/install.js', './js/screens/account.js', './js/screens/restore.js', './js/core/dates.js', './js/core/ui.js', './js/core/icons.js',
   './js/core/state.js', './js/core/stats.js', './js/core/charts.js', './js/core/motivation.js',
   './js/core/layout.js', './js/core/nav.js', './js/core/search.js', './js/core/found.js', './js/core/satiety.js', './js/screens/discover.js', './js/screens/search.js', './js/core/week.js', './js/screens/week.js', './js/core/journey.js', './js/screens/journey.js', './js/art/bonsai.js', './js/core/pdf.js', './js/core/recipe-pdf.js', './js/core/again.js', './js/core/chain.js', './js/core/breath.js', './js/screens/breath.js', './js/core/brand.js', './js/core/brand-paths.js', './js/art/blank.js', './js/data/injuries.js', './js/art/figure.js', './js/art/avatar.js', './js/art/person.js', './js/art/outfit.js', './js/art/persos/fille.png', './js/art/persos/garcon.png', './js/screens/avatar.js', './js/art/plates.js', './js/art/scenes.js',
   './js/data/defaults.js', './js/data/diets.js', './js/core/onboarding.js', './js/core/reminders.js', './js/screens/onboarding.js', './js/data/guide.js', './js/screens/guide.js', './js/data/exercises.js', './js/data/ex-haut.js', './js/data/ex-bas.js', './js/data/ex-tronc.js', './js/art/moves-plus.js', './js/data/workouts.js', './js/data/recipes.js',
